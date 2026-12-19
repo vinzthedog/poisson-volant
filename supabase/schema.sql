@@ -83,7 +83,8 @@ alter table public.admins   enable row level security;   -- aucune règle : invi
 drop policy if exists "pseudos visibles" on public.profiles;
 create policy "pseudos visibles" on public.profiles for select to authenticated using (true);
 drop policy if exists "mon profil (création)" on public.profiles;
-create policy "mon profil (création)" on public.profiles for insert to authenticated with check (id = auth.uid());
+create policy "mon profil (création)" on public.profiles for insert to authenticated
+  with check (id = auth.uid() and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false);  -- pas de pseudo pour les invités
 drop policy if exists "mon profil (modification)" on public.profiles;
 create policy "mon profil (modification)" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
@@ -169,7 +170,13 @@ begin
   end if;
 
   with
-  u as (select p.id, p.pseudo, p.created_at from public.profiles p),
+  -- tous les joueurs : inscrits (avec pseudo) et invités (« Jouer sans compte »)
+  u as (select au.id, p.pseudo, coalesce(p.created_at, au.created_at) as created_at,
+               coalesce(au.is_anonymous, false) as guest
+        from auth.users au left join public.profiles p on p.id = au.id
+        where p.id is not null
+           or exists (select 1 from public.sessions x where x.user_id = au.id)
+           or exists (select 1 from public.runs y where y.user_id = au.id)),
   r as (select * from public.runs),
   rp as (select * from public.runs where started_at >= since),  -- parties de la période
   s as (select *, extract(epoch from (last_seen - started_at)) as secs from public.sessions),
@@ -184,6 +191,9 @@ begin
     'days', p_days,
     'totals', jsonb_build_object(
       'players',        (select count(*) from u),
+      'registered',     (select count(*) from u where not guest),
+      'guests',         (select count(*) from u where guest),
+      'new_guests',     (select count(*) from u where guest and created_at >= since),
       'new_players',    (select count(*) from u where created_at >= since),
       'active_players', (select count(distinct user_id) from days where d >= (since at time zone tz)::date),
       'runs',           (select count(*) from r),
@@ -238,7 +248,8 @@ begin
     'devices', (select coalesce(jsonb_agg(jsonb_build_object('platform', platform, 'standalone', standalone, 'n', n) order by n desc), '[]'::jsonb)
               from (select coalesce(platform, '?') platform, coalesce(standalone, false) standalone, count(distinct user_id) n from sp group by 1, 2) t),
     'players_list', (select coalesce(jsonb_agg(x order by x.last_seen desc nulls last), '[]'::jsonb) from (
-              select u.pseudo, u.created_at,
+              select coalesce(u.pseudo, case when u.guest then 'Invité ' else '(sans pseudo) ' end || upper(left(u.id::text, 4))) pseudo,
+                u.guest, u.created_at,
                 (select max(greatest(s.last_seen, s.started_at)) from s where s.user_id = u.id) last_seen,
                 (select count(*) from r where r.user_id = u.id) runs,
                 (select round(coalesce(sum(duration_s), 0)::numeric / 60) from r where r.user_id = u.id) minutes,

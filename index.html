@@ -1861,6 +1861,10 @@ async function netInit(){
   else if(st.mode==='login'||st.mode==='title'){st.mode='login';NET.auth='in';showOv()}
 }
 async function netLogged(user){
+  if(user.is_anonymous){ /* invité : compté dans les statistiques, sans pseudo ni classement */
+    NET.user=user;NET.guest=true;NET.pseudo=null;if(st.mode==='login')st.mode='title';
+    NET.dirty=true;netProgressNow();sessStart();netFlush();showOv();return}
+  NET.guest=false;
   const owner=LS.get('pv-owner',null);
   if(owner&&owner!==user.id)resetLocalProgress(); /* progression d'un autre compte sur ce téléphone */
   LS.set('pv-owner',user.id);NET.user=user;
@@ -1910,7 +1914,7 @@ async function netSubmit(){
       const{data,error}=await NET.sb.auth.signUp({email,password:pw});
       if(error)NET.err=authMsg(error);
       else if(!data.session)NET.err='Compte créé, mais il doit être confirmé par e-mail (réglage « Confirm email » à désactiver dans Supabase).';
-      else{NET.form={fp:pseudo};const o=LS.get('pv-owner',null);if(o&&o!==data.user.id)resetLocalProgress();LS.set('pv-owner',data.user.id);NET.user=data.user;await createProfile(pseudo)}
+      else{NET.form={fp:pseudo};const o=LS.get('pv-owner',null);if(o&&o!==data.user.id)resetLocalProgress();LS.set('pv-owner',data.user.id);NET.user=data.user;NET.guest=false;await createProfile(pseudo)}
     }
   }catch(e){NET.err=authMsg(e)}
   NET.busy=false;showOv();
@@ -1958,11 +1962,15 @@ async function boardLoad(){
     if(tok!==boardTok)return;if(error)B.err=1;else B.rows=data||[]}catch(e){if(tok===boardTok)B.err=1}
   clearTimeout(t);if(st.mode==='board'&&tok===boardTok)showOv();
 }
+async function netLater(){
+  st.mode='title';showOv();if(NET.user||!NET.sb||NET.busy)return;
+  try{const{data,error}=await NET.sb.auth.signInAnonymously();if(!error&&data&&data.user&&!NET.user)await netLogged(data.user)}catch(e){}
+}
 function netWire(){
   const on=(id,f)=>{const el=document.getElementById(id);if(el)el.onclick=e=>{e.stopPropagation();audio();f()}};
   on('lgn',()=>{st.mode='login';NET.auth='in';NET.err='';showOv()});
   on('brd',()=>{st.mode='board';NET.bd.decor=st.ch;NET.bd.night=NIGHT;boardLoad()});
-  on('later',()=>{st.mode='title';showOv()});
+  on('later',netLater);
   on('back',()=>{st.mode='title';showOv()});
   on('out',()=>{netLogout()});
   for(const b of ov.querySelectorAll('[data-a]'))b.onclick=e=>{e.stopPropagation();NET.auth=b.dataset.a;NET.err='';showOv()};

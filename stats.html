@@ -247,8 +247,8 @@ function render(){
 
   main.append(el('h2',null,'Joueurs'),el('p',{class:'lede'},`Fréquentation sur les ${d.days} derniers jours (heure de Paris).`),
     el('div',{class:'tiles'},
-      tile('Joueurs inscrits',n(t.players),'depuis le lancement'),
-      tile('Nouveaux joueurs',n(t.new_players),`sur ${d.days} jours`),
+      t.guests==null?tile('Joueurs inscrits',n(t.players),'depuis le lancement'):tile('Joueurs',n(t.players),`${n(t.registered)} inscrits · ${n(t.guests)} invités`),
+      tile('Nouveaux joueurs',n(t.new_players),t.new_guests==null?`sur ${d.days} jours`:`sur ${d.days} jours · dont ${n(t.new_guests)} invités`),
       tile('Joueurs actifs',n(t.active_players),`ont joué sur ${d.days} jours`),
       tile('Revenus un autre jour',pct(r.came_back),'au moins 2 jours de jeu'),
       tile('Reviennent le lendemain',pct(r.d1),'rétention J+1'),
@@ -332,9 +332,9 @@ function render(){
         ()=>table([{h:'Issue',k:'label'},{h:'Parties',num:1,f:x=>n(x.value)},{h:'Part',num:1,f:x=>pct(rsum?100*x.value/rsum:0)}],resItems))));
 
   const pl=d.players_list||[],plShow=S.view.allPl?pl:pl.slice(0,25);
-  main.append(el('h2',null,'Liste des joueurs'),el('p',{class:'lede'},`${n(pl.length)} comptes, du plus récemment vu au plus ancien. Chiffres depuis l’inscription.`),
+  main.append(el('h2',null,'Liste des joueurs'),el('p',{class:'lede'},`${n(pl.length)} joueurs, du plus récemment vu au plus ancien. « Invité » = joue sans compte (même téléphone, sans pseudo).`),
     el('section',{class:'card'},table([
-      {h:'Pseudo',f:x=>x.pseudo},{h:'Inscrit le',f:x=>fmtDate(x.created_at)},{h:'Dernière visite',f:x=>ago(x.last_seen)},
+      {h:'Pseudo',f:x=>x.pseudo},{h:'Arrivé le',f:x=>fmtDate(x.created_at)},{h:'Dernière visite',f:x=>ago(x.last_seen)},
       {h:'Jours joués',num:1,f:x=>n(x.days_played)},{h:'Parties',num:1,f:x=>n(x.runs)},{h:'Temps de jeu',num:1,f:x=>mins(x.minutes)},
       {h:'Record',num:1,f:x=>n(x.best)},{h:'Étoiles jour',num:1,f:x=>starCount(x.stars_day)+' / 12'},{h:'Étoiles nuit',num:1,f:x=>starCount(x.stars_night)+' / 12'}],plShow),
       pl.length>plShow.length?el('p',{style:'text-align:center;margin:10px 0 0'},el('button',{class:'btn',onclick:()=>{S.view.allPl=1;render()}},`Afficher les ${n(pl.length)} joueurs`)):null));
