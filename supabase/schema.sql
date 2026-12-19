@@ -46,7 +46,7 @@ create table if not exists public.runs (
   chapter     smallint check (chapter between 1 and 4),   -- position dans le menu
   decor       smallint check (decor between 1 and 4),     -- 1 Caraïbes, 2 Californie, 3 Bretagne, 4 Hawaï
   night       boolean not null default false,
-  level       smallint check (level between 1 and 20),
+  level       smallint check (level between 1 and 999),
   score       integer check (score between 0 and 1000000),
   pearls      integer,
   obstacles   integer,
@@ -70,6 +70,10 @@ create table if not exists public.admins (
 );
 
 -- ---------- Sécurité : chacun ne touche qu'à ses propres données ----------
+-- Le jeu continue après le niveau 20 : on accepte les niveaux jusqu'à 999
+alter table public.runs drop constraint if exists runs_level_check;
+alter table public.runs add constraint runs_level_check check (level between 1 and 999);
+
 alter table public.profiles enable row level security;
 alter table public.progress enable row level security;
 alter table public.sessions enable row level security;
