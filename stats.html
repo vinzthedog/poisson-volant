@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Poisson volant · Statistiques</title>
+<style>
+:root{
+  --page:#f9f9f9;--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
+  --s1:#257de0;--s1-hover:#1a63b8;--ring:rgba(11,11,11,.10);--good:#006c10;--bad:#b3261e;--chip:#f0f0f0;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
+  --s1:#338ced;--s1-hover:#62a8f2;--ring:rgba(255,255,255,.10);--good:#53c556;--bad:#ff8a80;--chip:#262626;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px 20px;max-width:1180px;margin:0 auto}
+header h1{font-size:20px;margin:0;flex:1 1 auto}
+header .who{color:var(--ink2);font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:0 20px 40px}
+h2{font-size:16px;margin:28px 0 4px}
+.lede{color:var(--ink2);font-size:13px;margin:0 0 12px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:5px 11px;border-radius:8px;font-size:13px;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--ring)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 0 12px}
+.filters label{font-size:13px;color:var(--ink2)}
+.btn{border:1px solid var(--ring);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13px}
+.btn.primary{background:var(--s1);border-color:var(--s1);color:#fff;font-weight:600}
+.link{border:0;background:none;color:var(--ink2);text-decoration:underline;font-size:13px;padding:0}
+.card{background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--ring);padding:16px;min-width:0}
+.card h3{font-size:14px;margin:0;font-weight:600}
+.card .sub{color:var(--ink2);font-size:12px;margin:2px 0 10px}
+.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 8px;margin-bottom:4px}
+.card-head .seg{flex:none}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.tile{background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--ring);padding:12px 14px}
+.tile .l{font-size:12px;color:var(--ink2)}
+.tile .v{font-size:26px;font-weight:600;line-height:1.2;margin-top:2px}
+.tile .d{font-size:12px;color:var(--ink2);margin-top:2px}
+.insights{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.insights li{padding-left:22px;position:relative}
+.insights li::before{content:"→";position:absolute;left:2px;color:var(--ink2)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
+.chart .bar{fill:var(--s1);pointer-events:none}
+.chart .hit{fill:transparent;cursor:default;outline:none}
+.chart .hit:hover+.bar,.chart .hit:focus+.bar,.chart .bar.on{fill:var(--s1-hover)}
+.chart .hit:focus-visible{stroke:var(--ink2);stroke-width:1}
+.hbars{display:grid;grid-template-columns:minmax(90px,max-content) 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
+.hbars .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.hbars .trk{height:14px;position:relative}
+.hbars .b{height:14px;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
+.hbars .row{display:contents}
+.hbars .row:hover .b,.hbars .row:focus .b{background:var(--s1-hover)}
+.hbars .val{font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.hbars .row{outline:none}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{color:var(--ink2);font-weight:500;font-size:12px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.empty{color:var(--ink2);font-size:13px;padding:18px 0;text-align:center}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.18),0 0 0 1px var(--ring);
+  border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.35;max-width:240px;display:none}
+#tip strong{font-size:14px;display:block}
+#tip span{color:var(--ink2)}
+.login{max-width:360px;margin:60px auto;background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--ring);padding:24px}
+.login h1{font-size:20px;margin:0 0 4px}
+.login p{color:var(--ink2);font-size:13px;margin:0 0 16px}
+.login input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--axis);background:var(--page);margin:0 0 10px}
+.login .btn{width:100%;padding:10px}
+.err{color:var(--bad);font-size:13px;min-height:1.2em;margin:4px 0 8px}
+.loading{opacity:.5;transition:opacity .2s}
+.stars{letter-spacing:1px}
+.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--chip);color:var(--ink2);margin-left:4px}
+@media (max-width:520px){header,main{padding-left:12px;padding-right:12px}.g2{grid-template-columns:1fr}.tile .v{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="app"><p class="empty">Chargement…</p></div>
+<div id="tip" role="status"></div>
+<script>
+/* ====== À REMPLIR : mêmes valeurs que dans index.html ====== */
+const SUPA_URL='';   /* Supabase > Project Settings > API > Project URL */
+const SUPA_KEY='';   /* Supabase > Project Settings > API > clé « anon public » / « publishable » */
+/* =========================================================== */
+
+const CHAP={1:'Caraïbes',2:'Californie',3:'Bretagne',4:'Hawaï'};
+const ORDER=[1,2,4,3];  // ordre des chapitres dans le jeu
+const OBS={jelly:'Méduse',boat:'Bateau',coral:'Corail',gull:'Mouette',whale:'Baleine',jetski:'Jet-ski',trawler:'Chalutier',diver:'Plongeurs',plane:'Avion banderole',
+  turtle:'Tortue',reef:'Récif',shark:'Requin',dolphin:'Dauphin',school:'Banc de poissons',puffer:'Poisson-globe',kelp:'Kelp',surfer:'Surfeur',rock:'Rocher',
+  buoy:'Bouée',gannet:'Fou de Bassan',sub:'Sous-marin',heli:'Hélicoptère',manta:'Raie manta',barracuda:'Barracuda',pirate:'Pirates',parasail:'Parachute ascensionnel',
+  pontoon:'Ponton',sealion:'Otarie',orca:'Orque',ferry:'Ferry',seal:'Phoque',ghostnet:'Filet abandonné',canoe:'Pirogue',eel:'Murène',volcano:'Volcan',
+  bomb:'Bombe volcanique',breach:'Baleine à bosse (saut)'};
+const DOW=['','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const PLAT={ios:'iPhone / iPad',android:'Android',desktop:'Ordinateur','?':'Inconnu'};
+
+const S={sb:null,user:null,data:null,days:30,err:'',busy:false,f:{decor:0,night:'all'},view:{}};
+const $=s=>document.querySelector(s);
+const app=$('#app'),tip=$('#tip');
+const nf=new Intl.NumberFormat('fr-FR');
+const n=(v,d=0)=>v==null||isNaN(v)?'—':new Intl.NumberFormat('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:0}).format(v);
+const pct=v=>v==null?'—':n(v,1)+' %';
+function dur(s){if(s==null)return'—';s=Math.round(s);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m<60?m+' min'+(r?' '+String(r).padStart(2,'0')+' s':''):Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')}
+function mins(m){if(m==null)return'—';return m<60?n(m,1)+' min':Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0')}
+const chapName=(d,night)=>(CHAP[d]||('Décor '+d))+(night?' · nuit':'');
+const obsName=k=>OBS[k]||k;
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e[k]=attrs[k];else if(attrs[k]!=null)e.setAttribute(k,attrs[k])}
+  for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e}
+const fmtDay=iso=>{const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+const fmtDate=iso=>iso?new Date(iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):'—';
+function ago(iso){if(!iso)return'—';const h=(Date.now()-new Date(iso))/36e5;if(h<1)return'il y a '+Math.max(1,Math.round(h*60))+' min';if(h<24)return'il y a '+Math.round(h)+' h';const d=Math.round(h/24);return d===1?'hier':'il y a '+d+' j'}
+function starCount(o){if(!o)return 0;let t=0;for(const k in o)t+=Math.min(3,+o[k]||0);return t}
+
+/* ---------- Infobulle ---------- */
+function showTip(ev,value,label){tip.replaceChildren(el('strong',null,value),el('span',null,label));tip.style.display='block';
+  let x,y;if(ev.clientX!=null&&ev.type!=='focus'){x=ev.clientX;y=ev.clientY}else{const r=ev.target.getBoundingClientRect();x=r.left+r.width/2;y=r.top}
+  const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,x-w/2))+'px';tip.style.top=Math.max(8,y-h-12)+'px'}
+function hideTip(){tip.style.display='none'}
+addEventListener('scroll',hideTip,{passive:true});
+
+/* ---------- Graphique en colonnes (une seule série) ---------- */
+function niceMax(v){if(v<=0)return 4;const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;const s=m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10;return s*p}
+function colChart(items,{fmt=v=>n(v),h=170,minLabelW=34}={}){
+  const box=el('div',{class:'chart'});
+  const draw=()=>{const W=Math.max(260,box.clientWidth||600);
+    const L=40,R=6,T=10,B=24,pw=W-L-R,ph=h-T-B;const NS='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${h}`);svg.setAttribute('height',h);svg.setAttribute('role','img');
+    const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+    const max=niceMax(Math.max(0,...items.map(i=>i.value||0)));
+    for(let k=0;k<=4;k++){const v=max*k/4,y=T+ph-ph*k/4;
+      svg.append(mk('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:k?'var(--grid)':'var(--axis)','stroke-width':1}));
+      const t=mk('text',{x:L-6,y:y+4,'text-anchor':'end'});t.textContent=max>=1e4?n(v/1e3,1)+' k':n(v,v%1?1:0);svg.append(t)}
+    const band=pw/items.length,bw=Math.max(2,Math.min(24,band-2));
+    const every=Math.max(1,Math.ceil(minLabelW/band));
+    items.forEach((it,i)=>{const x=L+i*band+(band-bw)/2,v=it.value||0,bh=ph*v/max,y=T+ph-bh;
+      const hit=mk('rect',{class:'hit',x:L+i*band,y:T,width:band,height:ph,tabindex:0,'aria-label':`${it.label} : ${fmt(v)}`});
+      const r=Math.min(4,bw/2,bh);
+      const bar=mk('path',{class:'bar',d:bh>0?`M${x},${T+ph}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${T+ph}Z`:''});
+      const on=e=>showTip(e,fmt(v),it.tip||it.label);
+      hit.addEventListener('pointermove',on);hit.addEventListener('focus',on);hit.addEventListener('pointerleave',hideTip);hit.addEventListener('blur',hideTip);
+      svg.append(hit,bar);
+      if(i%every===0){const t=mk('text',{x:L+i*band+band/2,y:h-6,'text-anchor':'middle'});t.textContent=it.short??it.label;svg.append(t)}
+    });
+    box.replaceChildren(svg)};
+  box._draw=draw;requestAnimationFrame(draw);return box}
+addEventListener('resize',()=>{clearTimeout(S.rt);S.rt=setTimeout(()=>document.querySelectorAll('.chart').forEach(c=>c._draw&&c._draw()),120)});
+
+/* ---------- Barres horizontales (une seule série) ---------- */
+function hBars(items,{fmt=v=>n(v),tip:tipf}={}){
+  if(!items.length)return el('p',{class:'empty'},'Pas encore de données.');
+  const max=Math.max(...items.map(i=>i.value))||1;
+  return el('div',{class:'hbars'},items.map(it=>{
+    const on=e=>showTip(e,fmt(it.value),tipf?tipf(it):it.label);
+    return el('div',{class:'row',tabindex:0,'aria-label':`${it.label} : ${fmt(it.value)}`,onpointermove:on,onfocus:on,onpointerleave:hideTip,onblur:hideTip},
+      el('div',{class:'lab',title:it.label},it.label),
+      el('div',{class:'trk'},el('div',{class:'b',style:`width:${Math.max(.5,100*it.value/max)}%`})),
+      el('div',{class:'val'},fmt(it.value)))}))}
+
+/* ---------- Tableau ---------- */
+function table(cols,rows){
+  if(!rows.length)return el('p',{class:'empty'},'Pas encore de données.');
+  return el('div',{class:'scroll'},el('table',null,
+    el('thead',null,el('tr',null,cols.map(c=>el('th',{class:c.num?'n':null},c.h)))),
+    el('tbody',null,rows.map(r=>el('tr',null,cols.map(c=>el('td',{class:c.num?'n':null},c.f?c.f(r):r[c.k])))))))}
+
+/* ---------- Carte avec bascule Graphique / Tableau ---------- */
+function card(id,title,sub,chartFn,tableFn){
+  const mode=S.view[id]||'chart';
+  const body=el('div');
+  const tog=tableFn?el('div',{class:'seg',role:'group','aria-label':'Affichage'},
+    ['chart','table'].map(m=>el('button',{'aria-pressed':String(mode===m),onclick:()=>{S.view[id]=m;render()}},m==='chart'?'Graphique':'Tableau'))):null;
+  body.append(mode==='chart'||!tableFn?chartFn():tableFn());
+  return el('section',{class:'card'},el('div',{class:'card-head'},el('div',null,el('h3',null,title),sub?el('p',{class:'sub'},sub):null),tog),body)}
+
+function tile(label,value,detail){return el('div',{class:'tile'},el('div',{class:'l'},label),el('div',{class:'v'},value),detail?el('div',{class:'d'},detail):null)}
+
+/* ---------- Connexion ---------- */
+function loginView(){
+  const em=el('input',{type:'email',autocomplete:'email',placeholder:'E-mail',required:''});
+  const pw=el('input',{type:'password',autocomplete:'current-password',placeholder:'Mot de passe',required:''});
+  const err=el('div',{class:'err'},S.err||'');
+  const go=el('button',{class:'btn primary',type:'submit'},S.busy?'Connexion…':'Se connecter');
+  const f=el('form',{class:'login',onsubmit:async e=>{e.preventDefault();if(S.busy)return;S.busy=true;go.textContent='Connexion…';err.textContent='';
+      const {data,error}=await S.sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value});S.busy=false;
+      if(error){err.textContent=/invalid/i.test(error.message)?'E-mail ou mot de passe incorrect.':'Connexion impossible : '+error.message;go.textContent='Se connecter';return}
+      S.user=data.user;S.err='';load()}},
+    el('h1',null,'Statistiques'),el('p',null,'Réservé à l’administrateur du jeu. Utilisez le même compte que dans Poisson volant.'),em,pw,err,go);
+  app.replaceChildren(f);em.focus()}
+
+async function logout(){await S.sb.auth.signOut();S.user=null;S.data=null;loginView()}
+
+async function load(){
+  app.classList.add('loading');
+  const {data,error}=await S.sb.rpc('admin_stats',{p_days:S.days});
+  app.classList.remove('loading');
+  if(error){
+    if(/administrateur|admin/i.test(error.message)){S.err='Ce compte n’est pas administrateur. Ajoutez-le dans la table « admins » (voir le guide).';await S.sb.auth.signOut();S.user=null;return loginView()}
+    S.err='Erreur : '+error.message;if(!S.data)return loginView();
+  }else{S.data=data;S.err=''}
+  render()}
+
+/* ---------- Constats automatiques ---------- */
+function insights(d){
+  const out=[],t=d.totals||{},r=d.retention||{};
+  const dayCh=(d.chapters||[]).filter(c=>!c.night&&c.runs>=5);
+  if(dayCh.length){const hard=[...dayCh].sort((a,b)=>a.pct10-b.pct10)[0];
+    out.push(`Chapitre le plus difficile : ${CHAP[hard.decor]} (${pct(hard.pct10)} des parties atteignent le niveau 10, niveau moyen ${n(hard.avg_level,1)}).`)}
+  const deaths=(d.deaths||[]);const byCause={};let tot=0;deaths.forEach(x=>{byCause[x.cause]=(byCause[x.cause]||0)+x.n;tot+=x.n});
+  const top=Object.entries(byCause).sort((a,b)=>b[1]-a[1]);
+  if(top.length)out.push(`Obstacle qui fait le plus perdre : ${obsName(top[0][0])} (${pct(100*top[0][1]/tot)} des parties perdues)`+(top[1]?`, puis ${obsName(top[1][0])} (${pct(100*top[1][1]/tot)}).`:'.'));
+  const lv={};(d.death_levels||[]).forEach(x=>{lv[x.level]=(lv[x.level]||0)+x.n});const lvTop=Object.entries(lv).sort((a,b)=>b[1]-a[1])[0];
+  if(lvTop)out.push(`On perd le plus souvent au niveau ${lvTop[0]}.`);
+  const hrs=(d.hours||[]);if(hrs.some(h=>h.runs)){const h=[...hrs].sort((a,b)=>b.runs-a.runs)[0];out.push(`Heure la plus jouée : ${h.h} h – ${h.h+1} h. Jour le plus joué : ${DOW[[...(d.weekdays||[])].sort((a,b)=>b.runs-a.runs)[0].w].toLowerCase()}.`)}
+  if(r.came_back!=null)out.push(`${pct(r.came_back)} des joueurs sont revenus au moins un autre jour ; ${pct(r.d1)} reviennent dès le lendemain.`);
+  const res=d.results||{},sum=(res.over||0)+(res.win||0)+(res.quit||0);
+  if(sum&&res.quit)out.push(`${pct(100*res.quit/sum)} des parties sont abandonnées en cours de route (retour au menu).`);
+  return out}
+
+/* ---------- Rendu principal ---------- */
+function render(){
+  const d=S.data;if(!d)return;
+  const t=d.totals||{},r=d.retention||{};hideTip();
+  const per=el('div',{class:'seg',role:'group','aria-label':'Période'},[[7,'7 jours'],[30,'30 jours'],[90,'90 jours'],[365,'1 an']].map(([v,l])=>
+    el('button',{'aria-pressed':String(S.days===v),onclick:()=>{if(S.days!==v){S.days=v;load()}}},l)));
+  const head=el('header',null,el('h1',null,'🐟 Poisson volant · Statistiques'),
+    el('span',{class:'who'},'Mis à jour ',new Date(d.generated_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})),
+    el('button',{class:'btn',onclick:load},'Actualiser'),el('button',{class:'link',onclick:logout},'Se déconnecter'));
+
+  const main=el('main');
+  main.append(el('div',{class:'filters'},el('label',null,'Période'),per));
+  if(S.err)main.append(el('p',{class:'err'},S.err));
+
+  const ins=insights(d);
+  if(ins.length)main.append(el('section',{class:'card'},el('h3',null,'À retenir'),el('p',{class:'sub'},`Sur les ${d.days} derniers jours`),el('ul',{class:'insights'},ins.map(s=>el('li',null,s)))));
+
+  main.append(el('h2',null,'Joueurs'),el('p',{class:'lede'},`Fréquentation sur les ${d.days} derniers jours (heure de Paris).`),
+    el('div',{class:'tiles'},
+      tile('Joueurs inscrits',n(t.players),'depuis le lancement'),
+      tile('Nouveaux joueurs',n(t.new_players),`sur ${d.days} jours`),
+      tile('Joueurs actifs',n(t.active_players),`ont joué sur ${d.days} jours`),
+      tile('Revenus un autre jour',pct(r.came_back),'au moins 2 jours de jeu'),
+      tile('Reviennent le lendemain',pct(r.d1),'rétention J+1'),
+      tile('Reviennent dans la semaine',pct(r.within7),'entre J+1 et J+7'),
+      tile('Présents à J+7',pct(r.d7),'rétention J+7'),
+      tile('Jours de jeu par joueur',n(t.avg_days_played,1),'en moyenne')));
+
+  main.append(el('h2',null,'Parties'),el('p',{class:'lede'},`Combien et combien de temps on joue, sur les ${d.days} derniers jours.`),
+    el('div',{class:'tiles'},
+      tile('Parties jouées',n(t.runs_period),`${n(t.runs)} depuis le lancement`),
+      tile('Temps de jeu',n(t.play_hours,1)+' h',`${n(t.play_hours_total,1)} h depuis le lancement`),
+      tile('Durée d’une partie',dur(t.avg_run_s),`moyenne · médiane ${dur(t.median_run_s)}`),
+      tile('Durée d’une visite',mins(t.avg_session_min),`moyenne sur ${n(t.sessions_period)} visites`),
+      tile('Parties par joueur',n(t.runs_per_player,1),'joueurs actifs')));
+
+  // Activité quotidienne : un seul indicateur à la fois (jamais deux échelles)
+  const MET={players:['Joueurs actifs',v=>n(v)],runs:['Parties',v=>n(v)],minutes:['Minutes de jeu',v=>n(v)+' min'],new:['Nouveaux joueurs',v=>n(v)]};
+  const met=S.view.daily_m||'players';
+  const daily=(d.daily||[]).map(x=>({label:fmtDay(x.d),short:fmtDay(x.d).replace(/\.$/,''),value:x[met],tip:new Date(x.d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),raw:x}));
+  const metSeg=el('div',{class:'seg',role:'group','aria-label':'Indicateur'},Object.entries(MET).map(([k,[l]])=>el('button',{'aria-pressed':String(met===k),onclick:()=>{S.view.daily_m=k;render()}},l)));
+  const dailyCard=card('daily','Activité jour par jour',`${MET[met][0]} par jour`,
+    ()=>colChart(daily,{fmt:MET[met][1],h:190,minLabelW:52}),
+    ()=>table([{h:'Jour',f:x=>x.tip},{h:'Joueurs actifs',num:1,f:x=>n(x.raw.players)},{h:'Nouveaux',num:1,f:x=>n(x.raw.new)},{h:'Parties',num:1,f:x=>n(x.raw.runs)},{h:'Minutes',num:1,f:x=>n(x.raw.minutes)}],[...daily].reverse()));
+  dailyCard.insertBefore(el('div',{class:'filters'},metSeg),dailyCard.lastChild);
+  main.append(el('h2',null,'Quand joue-t-on ?'),el('p',{class:'lede'},'Activité dans le temps, heure de Paris.'),dailyCard);
+
+  const hours=(d.hours||[]).map(x=>({label:x.h+' h',short:String(x.h),value:x.runs,tip:`${x.h} h – ${x.h+1} h`}));
+  const wd=(d.weekdays||[]).map(x=>({label:DOW[x.w],short:DOW[x.w].slice(0,3),value:x.runs,tip:DOW[x.w]}));
+  main.append(el('div',{class:'grid g2',style:'margin-top:12px'},
+    card('hours','Heures de jeu','Parties commencées par heure de la journée',()=>colChart(hours,{fmt:v=>n(v)+' parties',minLabelW:22}),
+      ()=>table([{h:'Heure',k:'tip'},{h:'Parties',num:1,f:x=>n(x.value)}],hours)),
+    card('wd','Jours de la semaine','Parties commencées par jour',()=>colChart(wd,{fmt:v=>n(v)+' parties'}),
+      ()=>table([{h:'Jour',k:'tip'},{h:'Parties',num:1,f:x=>n(x.value)}],wd))));
+
+  // ----- Difficulté -----
+  const F=S.f;
+  const match=x=>(!F.decor||x.decor===F.decor)&&(F.night==='all'||(F.night==='night')===!!x.night);
+  const hasNight=(d.chapters||[]).some(c=>c.night);
+  const chSeg=el('div',{class:'seg',role:'group','aria-label':'Chapitre'},[[0,'Tous'],...ORDER.map(k=>[k,CHAP[k]])].map(([v,l])=>
+    el('button',{'aria-pressed':String(F.decor===v),onclick:()=>{F.decor=v;render()}},l)));
+  const nSeg=el('div',{class:'seg',role:'group','aria-label':'Jour ou nuit'},[['all','Jour + nuit'],['day','Jour'],['night','Nuit']].map(([v,l])=>
+    el('button',{'aria-pressed':String(F.night===v),onclick:()=>{F.night=v;render()}},l)));
+  main.append(el('h2',null,'Difficulté'),el('p',{class:'lede'},`Où et comment les joueurs perdent, sur les ${d.days} derniers jours. Ces filtres s’appliquent à toute la section.`),
+    el('div',{class:'filters'},el('label',null,'Chapitre'),chSeg,hasNight?el('label',null,'Mode'):null,hasNight?nSeg:null));
+
+  const chRows=(d.chapters||[]).filter(match).sort((a,b)=>(a.night-b.night)||(ORDER.indexOf(a.decor)-ORDER.indexOf(b.decor)));
+  main.append(el('section',{class:'card'},el('h3',null,'Progression par chapitre'),
+    el('p',{class:'sub'},'Part des parties qui atteignent chaque palier d’étoile (niveaux 10, 15, 20) et temps moyen pour atteindre le niveau 10.'),
+    table([{h:'Chapitre',f:x=>chapName(x.decor,x.night)},{h:'Parties',num:1,f:x=>n(x.runs)},{h:'Joueurs',num:1,f:x=>n(x.players)},
+      {h:'Niveau moyen',num:1,f:x=>n(x.avg_level,1)},{h:'Niveau max',num:1,f:x=>n(x.max_level)},
+      {h:'≥ niv. 10 ★',num:1,f:x=>pct(x.pct10)},{h:'≥ niv. 15 ★★',num:1,f:x=>pct(x.pct15)},{h:'niv. 20 ★★★',num:1,f:x=>pct(x.pct20)},
+      {h:'Durée moy.',num:1,f:x=>dur(x.avg_s)},{h:'Temps → niv. 10',num:1,f:x=>dur(x.reach10_s)},{h:'Record',num:1,f:x=>n(x.best)}],chRows)));
+
+  const agg=(list,key)=>{const m={};list.filter(match).forEach(x=>{m[x[key]]=(m[x[key]]||0)+x.n});return Object.entries(m).map(([k,v])=>({key:k,label:obsName(k),value:v})).sort((a,b)=>b.value-a.value)};
+  const deaths=agg(d.deaths||[],'cause'),dTot=deaths.reduce((s,x)=>s+x.value,0);
+  const hits=agg(d.hits||[],'obstacle'),hTot=hits.reduce((s,x)=>s+x.value,0);
+  main.append(el('div',{class:'grid g2',style:'margin-top:12px'},
+    card('deaths','Ce qui fait perdre la partie','Obstacle qui a pris la dernière vie',
+      ()=>hBars(deaths.slice(0,12),{fmt:v=>n(v),tip:x=>`${x.label} · ${pct(100*x.value/dTot)} des défaites`}),
+      ()=>table([{h:'Obstacle',k:'label'},{h:'Parties perdues',num:1,f:x=>n(x.value)},{h:'Part',num:1,f:x=>pct(100*x.value/dTot)}],deaths)),
+    card('hits','Vies perdues par obstacle','Chaque contact qui coûte une vie',
+      ()=>hBars(hits.slice(0,12),{fmt:v=>n(v),tip:x=>`${x.label} · ${pct(100*x.value/hTot)} des vies perdues`}),
+      ()=>table([{h:'Obstacle',k:'label'},{h:'Vies perdues',num:1,f:x=>n(x.value)},{h:'Part',num:1,f:x=>pct(100*x.value/hTot)}],hits))));
+
+  const lv=Array.from({length:20},(_,i)=>({label:'Niveau '+(i+1),short:String(i+1),value:0,tip:'Niveau '+(i+1)}));
+  (d.death_levels||[]).filter(match).forEach(x=>{if(x.level>=1&&x.level<=20)lv[x.level-1].value+=x.n});
+  main.append(el('div',{style:'margin-top:12px'},card('lv','Niveau atteint au moment de perdre','Un pic indique un niveau trop dur',
+    ()=>colChart(lv,{fmt:v=>n(v)+' parties perdues',minLabelW:18}),
+    ()=>table([{h:'Niveau',k:'label'},{h:'Parties perdues',num:1,f:x=>n(x.value)}],lv))));
+
+  // ----- Appareils & joueurs -----
+  const dev={};(d.devices||[]).forEach(x=>{const k=PLAT[x.platform]||x.platform;dev[k]=dev[k]||{label:k,value:0,app:0};dev[k].value+=x.n;if(x.standalone)dev[k].app+=x.n});
+  const devs=Object.values(dev).sort((a,b)=>b.value-a.value);
+  const res=d.results||{},rsum=(res.over||0)+(res.win||0)+(res.quit||0);
+  const resItems=[['over','Perdues'],['win','Gagnées (niveau 20)'],['quit','Abandonnées']].map(([k,l])=>({label:l,value:res[k]||0}));
+  main.append(el('h2',null,'Appareils'),el('p',{class:'lede'},'Sur quoi on joue, et si le jeu a été ajouté à l’écran d’accueil.'),
+    el('div',{class:'grid g2'},
+      card('dev','Appareils','Joueurs par type d’appareil',()=>hBars(devs,{tip:x=>`${x.label} · dont ${n(x.app)} depuis l’écran d’accueil`}),
+        ()=>table([{h:'Appareil',k:'label'},{h:'Joueurs',num:1,f:x=>n(x.value)},{h:'Écran d’accueil',num:1,f:x=>n(x.app)}],devs)),
+      card('res','Issue des parties',`Sur ${n(rsum)} parties`,()=>hBars(resItems,{tip:x=>`${x.label} · ${pct(rsum?100*x.value/rsum:0)}`}),
+        ()=>table([{h:'Issue',k:'label'},{h:'Parties',num:1,f:x=>n(x.value)},{h:'Part',num:1,f:x=>pct(rsum?100*x.value/rsum:0)}],resItems))));
+
+  const pl=d.players_list||[],plShow=S.view.allPl?pl:pl.slice(0,25);
+  main.append(el('h2',null,'Liste des joueurs'),el('p',{class:'lede'},`${n(pl.length)} comptes, du plus récemment vu au plus ancien. Chiffres depuis l’inscription.`),
+    el('section',{class:'card'},table([
+      {h:'Pseudo',f:x=>x.pseudo},{h:'Inscrit le',f:x=>fmtDate(x.created_at)},{h:'Dernière visite',f:x=>ago(x.last_seen)},
+      {h:'Jours joués',num:1,f:x=>n(x.days_played)},{h:'Parties',num:1,f:x=>n(x.runs)},{h:'Temps de jeu',num:1,f:x=>mins(x.minutes)},
+      {h:'Record',num:1,f:x=>n(x.best)},{h:'Étoiles jour',num:1,f:x=>starCount(x.stars_day)+' / 12'},{h:'Étoiles nuit',num:1,f:x=>starCount(x.stars_night)+' / 12'}],plShow),
+      pl.length>plShow.length?el('p',{style:'text-align:center;margin:10px 0 0'},el('button',{class:'btn',onclick:()=>{S.view.allPl=1;render()}},`Afficher les ${n(pl.length)} joueurs`)):null));
+
+  app.replaceChildren(head,main)}
+
+/* ---------- Démarrage ---------- */
+function boot(){
+  if(!SUPA_URL||!SUPA_KEY){app.replaceChildren(el('div',{class:'login'},el('h1',null,'Statistiques'),el('p',null,'Le jeu n’est pas encore relié à Supabase : renseignez SUPA_URL et SUPA_KEY en haut de stats.html (voir le guide).')));return}
+  const s=document.createElement('script');s.src='supabase.js';
+  s.onerror=()=>app.replaceChildren(el('p',{class:'empty'},'Impossible de charger supabase.js. Vérifiez votre connexion.'));
+  s.onload=async()=>{S.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    const {data}=await S.sb.auth.getSession();S.user=data.session&&data.session.user;S.user?load():loginView()};
+  document.head.append(s)}
+boot();
+</script>
+</body>
+</html>
