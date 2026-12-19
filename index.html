@@ -21,6 +21,10 @@ body{background:linear-gradient(#ff8f6b,#1679b5 45%,#0b3f78)}
 @keyframes tilt{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
 #ov{position:fixed;left:50%;top:8vh;transform:translateX(-50%);width:min(88vw,400px);padding:18px 20px 20px;border-radius:24px;background:rgba(255,247,234,.9);color:#3b1d2e;text-align:center;pointer-events:none;box-shadow:0 10px 30px rgba(120,40,30,.25);transition:opacity .25s}
 #ov.off{opacity:0}
+#ov.ready{top:auto;bottom:calc(24vh + 10px);padding:12px 18px 14px}
+#ov .rch{font:700 20px Fredoka,system-ui,sans-serif;margin:2px 0 4px}
+#ov button.gobtn{font-size:26px;padding:10px 46px;background:#2fa84f;box-shadow:0 5px 0 #1d7a36}#ov button.gobtn:active{box-shadow:0 1px 0 #1d7a36}
+#ov button.mn{min-height:36px;padding:4px 22px;font-size:16px;margin-top:8px}
 #ov h1{margin:0 0 6px;font:700 clamp(32px,9vw,44px)/1.05 Fredoka,system-ui,sans-serif;color:#d9473b}
 #ov p{margin:6px 0;font-size:17px;line-height:1.4}
 #ov .k{display:inline-block;padding:1px 10px;border-radius:99px;color:#fff;font-weight:700}
@@ -323,9 +327,15 @@ function showOv(){
     document.getElementById('men').onclick=e=>{e.stopPropagation();audio();toTitle()};
     return;
   }
-  ov.classList.remove('form');
+  ov.classList.remove('form');ov.classList.toggle('ready',st.mode==='ready');
   if(st.mode==='play'){ov.classList.add('off');return}
   ov.classList.remove('off');
+  if(st.mode==='ready'){
+    ov.innerHTML=`<p class="rch">Chapitre ${POS[st.ch]} · ${CH[st.ch].name}${NIGHT?' · '+NT[st.ch].n:''}</p>${NIGHT?'<p class="nt">De nuit, seules les perles font avancer !</p>':''}<button id="gogo" class="gobtn">C'est parti !</button><br><button id="men" class="alt mn">Menu</button>`;
+    document.getElementById('gogo').onclick=e=>{e.stopPropagation();audio();letsGo()};
+    document.getElementById('men').onclick=e=>{e.stopPropagation();audio();toTitle()};
+    return;
+  }
   if(st.mode==='title'){
     const S=SS(),done=all3(S),nt=NIGHT?' de nuit':'';
     const chs=[1,2,3,4].map(p=>{const c=ORD[p],n=S[c],nm=CH[c].name;
@@ -334,7 +344,7 @@ function showOv(){
       return`<button data-c="${c}" class="${cls}${c===st.ch?' sel':''}" aria-label="Chapitre ${p} : ${nm}${nt}, ${n} étoile${n>1?'s':''} sur 3"><span>${p} · ${nm}</span><span class="stars">${STARS(n,cls==='',0,n>=3)}</span></button>`}).join('');
     const foot=unl<4?'Atteignez le niveau 10 d\'un chapitre pour débloquer le suivant':!done?(NIGHT?'Obtenez 3 étoiles à chaque chapitre de nuit':'Obtenez 3 étoiles à chaque chapitre pour débloquer de nouveaux niveaux'):NIGHT?'Bravo, vous avez terminé toutes les nuits !':'Les chapitres de nuit sont débloqués';
     const cyc=all3(SV.d)?`<div class="seg" role="group" aria-label="Jour ou nuit"><button data-n="0" class="${NIGHT?'alt':''}" aria-pressed="${!NIGHT}">☀ Jour</button><button data-n="1" class="${NIGHT?'':'alt'}" aria-pressed="${NIGHT}">☾ Nuit</button></div>`:'';
-    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<p>${NIGHT?'De nuit, seules les perles comptent : attrapez-les pour avancer !':'Obstacle passé : +1 · Perle : +5, ×2, ×3… en série'}</p><div class="chs">${chs}</div><b>${foot}</b>`;
+    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>`;
   }else if(st.mode==='login'||st.mode==='board'){
     ov.classList.add('form');ov.innerHTML=st.mode==='login'?loginHtml():boardHtml();netWire();return;
   }else if(st.mode==='win'){
@@ -359,9 +369,13 @@ document.getElementById('pz').addEventListener('click',e=>{e.stopPropagation();a
 function theme(){document.body.style.background=NIGHT?'linear-gradient(#1a2048,#070b22)':TH[st.ch].body;ambSet()}
 function reset(c=st.ch){
   if(c!==st.ch)st.fadeIn=st.t;
-  Object.assign(st,{mode:'play',score:0,passed:0,pearls:0,combo:0,bestCombo:0,speed:200,dist:0,next:260,obs:[],groups:[],ch:c,lv:1,lp:0,z:1,lives:3,inv:0,heartAt:10,lowT:0,reefNow:false,hist:[],lastKey:null,boost:0,force:null,paused:false,trans:null,
-    storm:0,nextStorm:st.t+R(4,10),banner:{t:st.t,title:'Chapitre '+POS[c],sub:CH[c].name+(NIGHT?' · '+NT[c].n:''),dur:3}});
-  Object.assign(st.fish,{y:SURF,vy:-150,dead:false});intro();theme();runStart();showOv()}
+  runEnd('quit');
+  Object.assign(st,{mode:'ready',score:0,passed:0,pearls:0,combo:0,bestCombo:0,speed:200,dist:0,next:260,obs:[],groups:[],ch:c,lv:1,lp:0,z:1,lives:3,inv:0,heartAt:10,lowT:0,reefNow:false,hist:[],lastKey:null,boost:0,force:null,paused:false,trans:null,
+    storm:0,nextStorm:st.t+R(4,10),banner:null});
+  Object.assign(st.fish,{y:SURF,vy:0,dead:false});theme();showOv()}
+function letsGo(){if(st.mode!=='ready')return;const c=st.ch;
+  Object.assign(st,{mode:'play',next:st.dist+260,nextStorm:st.t+R(4,10),banner:{t:st.t,title:'Chapitre '+POS[c],sub:CH[c].name+(NIGHT?' · '+NT[c].n:''),dur:3}});
+  st.fish.vy=-150;intro();runStart();showOv()}
 function toTitle(){runEnd('quit');if(st.newNight){st.newNight=false;setNight(true)}if(POS[st.ch]>unl)st.ch=ORD[1];theme();Object.assign(st,{storm:0,mode:'title',paused:false,obs:[],groups:[],trans:null,banner:null,demo:1});Object.assign(st.fish,{y:SURF,vy:0,dead:false});showOv()}
 const STRONG=4;
 function up(){
@@ -397,6 +411,7 @@ function input(x,y,goUp){
   audio();
   if(st.paused){resume();return}
   if(st.mode==='login'||st.mode==='board')return;
+  if(st.mode==='ready'){if(x==null)letsGo();return}
   if(st.mode==='title')reset(st.ch);
   else if(st.mode==='over'){if(st.t-st.overAt<.7)return;reset(st.ch)}
   else if(st.mode==='win'){if(st.t-st.overAt>1)toTitle();return}
@@ -408,6 +423,7 @@ cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 addEventListener('keydown',e=>{
   if(e.repeat||(e.target&&e.target.closest&&e.target.closest('input,textarea,form')))return;
   if(['KeyP','Escape'].includes(e.code)){e.preventDefault();st.paused?resume():pause();return}
+  if(st.mode==='ready'&&e.code==='Enter'){e.preventDefault();letsGo();return}
   if(['ArrowUp','KeyW','Space','ArrowRight'].includes(e.code)){e.preventDefault();input(null,null,true)}
   else if(['ArrowDown','KeyS','ArrowLeft'].includes(e.code)){e.preventDefault();input(null,null,false)}
 });
@@ -661,7 +677,7 @@ function update(dt){
   const spd=st.mode==='over'?0:isPlay?st.speed:120;
   st.scroll+=spd*dt;st.shake=Math.max(0,st.shake-dt);st.pl=Math.max(0,st.pl-dt*4);st.pr=Math.max(0,st.pr-dt*4);
 
-  if(idle){st.demo-=dt;if(st.demo<=0){st.demo=R(1.6,2.6);Math.random()<.65?up():down();st.pl=st.pr=0}}
+  if(idle&&st.mode!=='ready'){st.demo-=dt;if(st.demo<=0){st.demo=R(1.6,2.6);Math.random()<.65?up():down();st.pl=st.pr=0}}
 
   const surfY=SURF+wave(fx),inW=f.y>surfY;
   if(inW){const d=f.y-surfY;f.vy+=-700*Math.min(1,Math.max(-.3,(d-12)/50))*dt;f.vy*=Math.exp((d<40?-4:-2.4)*dt)}else f.vy+=1500*dt;
