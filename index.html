@@ -341,7 +341,7 @@ function showOv(){
     ov.innerHTML=`<h1>Félicitations !</h1><div class="big3" role="img" aria-label="3 étoiles sur 3">${STARS(3)}</div><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name}${NIGHT?' de nuit':''} terminé</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':NIGHT&&all3(SV.n)?'<p class="nt">Toutes les nuits sont terminées, bravo !</p>':''}<p>Score <big>${st.score}</big></p><p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p><button id="men">Menu</button>`;
   }else{
     const got=st.lv>=20?3:st.lv>=15?2:st.lv>=10?1:0;
-    ov.innerHTML=`<h1>Perdu !</h1>${DEATH[st.cause]?`<p class="why">${DEATH[st.cause]}</p>`:''}<p>Score <big>${st.score}</big></p><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name} — niveau ${st.lv}</p>${got?`<div class="won" role="img" aria-label="${got} étoile${got>1?'s':''} gagnée${got>1?'s':''}">${STARS(got)}</div>`:''}<p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p><button id="go">${POS[st.ch]>1?'Rejouer le chapitre '+POS[st.ch]:'Rejouer'}</button><button id="men" class="alt">Menu</button>`;
+    ov.innerHTML=`<h1>${st.lv>=20?'Bravo !':'Perdu !'}</h1>${DEATH[st.cause]?`<p class="why">${DEATH[st.cause]}</p>`:''}<p>Score <big>${st.score}</big></p><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name} — niveau ${st.lv}</p>${got?`<div class="won" role="img" aria-label="${got} étoile${got>1?'s':''} gagnée${got>1?'s':''}">${STARS(got)}</div>`:''}<p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':''}${st.newNight?'':`<button id="go">${POS[st.ch]>1?'Rejouer le chapitre '+POS[st.ch]:'Rejouer'}</button>`}${st.newNight?'<button id="men">Découvrir la nuit</button>':'<button id="men" class="alt">Menu</button>'}`;
   }
   for(const b of ov.querySelectorAll('[data-c]'))b.onclick=e=>{e.stopPropagation();audio();reset(+b.dataset.c);up()};
   const go=document.getElementById('go');
@@ -389,7 +389,7 @@ function die(o,s){
   play(st.cause==='jelly'?'zap':'bonk');
   st.rec=st.score>best&&st.score>0;
   if(st.score>best){best=st.score;try{localStorage.setItem('pv-best',best)}catch(e){}netProgress()}
-  runEnd('over',st.cause);
+  runEnd(st.lv>=20?'win':'over',st.cause);
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
   play('over',st.rec);showOv();
 }
@@ -582,7 +582,7 @@ function nextLevel(){
   if(RUN)RUN.level_times.push(Math.round((st.t-RUN.t0)*10)/10);
   if(st.lv===10){giveStars(1);st.banner={t:st.t,title:'Niveau 10',sub:POS[st.ch]<4?'Chapitre suivant débloqué !':'Première étoile !',stars:1,dur:3.4};intro();play('chapter');return}
   if(st.lv===15){giveStars(2);st.banner={t:st.t,title:'Niveau 15',sub:'Deuxième étoile !',stars:2,dur:3.2};play('chapter');return}
-  if(st.lv===20){const was=all3(SV.d);giveStars(3);if(!NIGHT&&!was&&all3(SV.d))st.newNight=true;st.trans={t:st.t,win:1};st.banner={t:st.t,title:'Niveau 20',sub:'Troisième étoile !',stars:3,dur:3.2};play('chapter');return}
+  if(st.lv===20){const was=all3(SV.d);giveStars(3);if(!NIGHT&&!was&&all3(SV.d))st.newNight=true;st.banner={t:st.t,title:'Félicitations !',sub:st.newNight?'La nuit est débloquée !':'Continuez pour le record !',stars:3,dur:4};play('chapter');return}
   st.banner={t:st.t,title:'Niveau '+st.lv};intro();play('speed');
 }
 function win(){
@@ -1888,7 +1888,7 @@ function boardHtml(){
   else if(!B.rows)list=`<p>Chargement…</p>`;
   else if(!B.rows.length)list=`<p>Pas encore de score ici. Soyez le premier !</p>`;
   else{let prev=0;list='<ol class="board">'+B.rows.map(r=>{const gap=r.rank>prev+1&&prev?'<li class="gap">…</li>':'';prev=r.rank;
-    return gap+`<li class="${r.is_me?'me':''}"><span class="rk">${r.rank}</span><span class="ps">${esc(r.pseudo)}</span><span class="sc">${r.score}</span><span class="lv">niv. ${r.level}</span></li>`}).join('')+'</ol>'}
+    return gap+`<li class="${r.is_me?'me':''}"><span class="rk">${r.rank}</span><span class="ps">${esc(r.pseudo)}</span><span class="sc">${r.score}</span><span class="lv">niv. ${r.level>=20?'20+':r.level}</span></li>`}).join('')+'</ol>'}
   return`<h1>Classement</h1><div class="seg chap" role="group" aria-label="Chapitre">${chs}</div>
     <div class="seg" role="group" aria-label="Jour ou nuit"><button data-bn="0" class="${B.night?'alt':''}" aria-pressed="${!B.night}">☀ Jour</button><button data-bn="1" class="${B.night?'':'alt'}" aria-pressed="${B.night}">☾ Nuit</button></div>
     ${list}<p class="small">Meilleur score de chaque joueur. Connecté : <strong>${esc(NET.pseudo)}</strong><br><button id="out" class="link">Se déconnecter</button></p>

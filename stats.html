@@ -321,7 +321,7 @@ function render(){
   const dev={};(d.devices||[]).forEach(x=>{const k=PLAT[x.platform]||x.platform;dev[k]=dev[k]||{label:k,value:0,app:0};dev[k].value+=x.n;if(x.standalone)dev[k].app+=x.n});
   const devs=Object.values(dev).sort((a,b)=>b.value-a.value);
   const res=d.results||{},rsum=(res.over||0)+(res.win||0)+(res.quit||0);
-  const resItems=[['over','Perdues'],['win','Gagnées (niveau 20)'],['quit','Abandonnées']].map(([k,l])=>({label:l,value:res[k]||0}));
+  const resItems=[['over','Perdues'],['win','3 étoiles (niveau 20 ou plus)'],['quit','Abandonnées']].map(([k,l])=>({label:l,value:res[k]||0}));
   main.append(el('h2',null,'Appareils'),el('p',{class:'lede'},'Sur quoi on joue, et si le jeu a été ajouté à l’écran d’accueil.'),
     el('div',{class:'grid g2'},
       card('dev','Appareils','Joueurs par type d’appareil',()=>hBars(devs,{tip:x=>`${x.label} · dont ${n(x.app)} depuis l’écran d’accueil`}),
