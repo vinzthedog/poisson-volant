@@ -1049,13 +1049,31 @@ function drawSea(){
     ctx.fillStyle='#46525a';for(let i=0;i<7;i++){const x=m(i*167-st.scroll*.55,WV+80)-40;ctx.beginPath();ctx.ellipse(x,FLOOR+4,22+(i%3)*8,14+(i%2)*6,0,Math.PI,0);ctx.fill()}
     for(let i=0;i<12;i++){const x=m(i*113-st.scroll*.55,WV+120)-60,h=45+(i*37%60),k=Math.sin(st.t*1.2+i)*10;ctx.fillStyle=T.weed[i%2];ctx.globalAlpha=.6;
       ctx.beginPath();ctx.moveTo(x-3,FLOOR+4);ctx.quadraticCurveTo(x-14+k*.5,FLOOR-h*.5,x+k,FLOOR-h);ctx.quadraticCurveTo(x+14+k*.5,FLOOR-h*.5,x+3,FLOOR+4);ctx.fill()}ctx.globalAlpha=1;
+    ctx.strokeStyle='#8e3a3a';ctx.lineWidth=2;for(let i=0;i<6;i++){const x=m(i*191+70-st.scroll*.55,WV+120)-60;for(let j=-3;j<=3;j++){ctx.beginPath();ctx.moveTo(x,FLOOR+4);ctx.quadraticCurveTo(x+j*5,FLOOR-12,x+j*9+Math.sin(st.t*1.4+i+j)*3,FLOOR-20-(3-Math.abs(j))*3);ctx.stroke()}}
+  }else if(c===2){
+    /* Californie : jeunes kelps bruns avec flotteurs dorés */
+    for(let i=0;i<9;i++){const x=m(i*151-st.scroll*.55,WV+120)-60,h=80+(i*47%70),Q=k=>[x+Math.sin(st.t*1.3+i+k*.8)*9*k/6,FLOOR+4-h*k/6];
+      ctx.strokeStyle=i%2?'#7a5a22':'#8f6d2c';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,FLOOR+4);for(let k=1;k<=6;k++)ctx.lineTo(...Q(k));ctx.stroke();
+      ctx.fillStyle=i%2?'#9a7a30':'#a98a3a';
+      for(let k=2;k<=6;k++){const[px,py]=Q(k),sd=k%2?1:-1;ctx.beginPath();ctx.ellipse(px+sd*11,py+2,13,4,sd*.6,0,7);ctx.fill()}
+      ctx.fillStyle='#d6a743';for(let k=2;k<=6;k+=2){const[px,py]=Q(k);ctx.beginPath();ctx.arc(px,py,3.2,0,7);ctx.fill()}}
+  }else if(c===4){
+    /* Hawaï : limu rouge ramifié et laitue de mer sur le sable noir */
+    for(let i=0;i<11;i++){const x=m(i*109-st.scroll*.55,WV+120)-60,h=34+(i*29%34),sw=Math.sin(st.t*1.5+i)*5;
+      if(i%3===2){ctx.fillStyle=T.weed[i%2];for(let j=-1;j<=1;j++){ctx.beginPath();ctx.ellipse(x+j*9+sw*.4,FLOOR-6,10,15+(i%2)*5,j*.45,0,7);ctx.fill()}continue}
+      ctx.strokeStyle=i%2?'#c2456a':'#e0708f';ctx.lineWidth=3;
+      const br=(x0,y0,ang,len,d)=>{const x1=x0+Math.sin(ang)*len+sw*(4-d)/4,y1=y0-Math.cos(ang)*len;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+        if(d<3){br(x1,y1,ang-.5,len*.68,d+1);br(x1,y1,ang+.5,len*.68,d+1)}else{ctx.beginPath();ctx.arc(x1,y1,2.4,0,7);ctx.fillStyle=ctx.strokeStyle;ctx.fill()}};
+      br(x,FLOOR+4,0,h*.42,0)}
   }else{
-    for(let i=0;i<16;i++){
-      const x=m(i*97-st.scroll*.55,WV+120)-60,h=40+(i*37%70);
-      ctx.strokeStyle=T.weed[i%2];ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,FLOOR+4);
-      for(let k=1;k<=4;k++)ctx.lineTo(x+Math.sin(st.t*1.6+i+k*.9)*6*k/4,FLOOR+4-h*k/4);
-      ctx.stroke();
-      if(c===1&&i%3===0){const fx=x+40;ctx.strokeStyle='rgba(255,120,160,.75)';ctx.lineWidth=2;ctx.beginPath();for(let k=-2;k<=2;k++){ctx.moveTo(fx,FLOOR+4);ctx.quadraticCurveTo(fx+k*4,FLOOR-14,fx+k*8+Math.sin(st.t+i)*2,FLOOR-28)}ctx.stroke()}
+    /* Caraïbes : touffes d'herbiers fins et vert vif */
+    for(let i=0;i<14;i++){
+      const x=m(i*97-st.scroll*.55,WV+120)-60,h=34+(i*37%46);
+      ctx.strokeStyle=T.weed[i%2];ctx.lineWidth=3;
+      for(let j=-2;j<=2;j++){const hh=h*(1-Math.abs(j)*.18),bx=x+j*4;ctx.beginPath();ctx.moveTo(bx,FLOOR+4);
+        ctx.quadraticCurveTo(bx+j*3,FLOOR+4-hh*.5,bx+j*7+Math.sin(st.t*1.8+i+j)*5,FLOOR+4-hh);ctx.stroke()}
+      if(i%3===0){const fx=x+40;ctx.strokeStyle='rgba(255,120,160,.75)';ctx.lineWidth=2;ctx.beginPath();for(let k=-2;k<=2;k++){ctx.moveTo(fx,FLOOR+4);ctx.quadraticCurveTo(fx+k*4,FLOOR-14,fx+k*8+Math.sin(st.t+i)*2,FLOOR-28)}ctx.stroke()}
+      if(i%4===2){const fx=x+22;ctx.fillStyle='rgba(150,80,200,.7)';ctx.beginPath();ctx.moveTo(fx-12,FLOOR+4);ctx.quadraticCurveTo(fx-16,FLOOR-30,fx,FLOOR-34);ctx.quadraticCurveTo(fx+16,FLOOR-30,fx+12,FLOOR+4);ctx.fill()}
     }
   }
 }
