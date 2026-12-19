@@ -252,6 +252,9 @@ revoke all on function public.save_progress(jsonb, jsonb, integer) from public, 
 revoke all on function public.touch_session(uuid) from public, anon;
 revoke all on function public.get_leaderboard(integer, boolean, integer) from public, anon;
 revoke all on function public.admin_stats(integer) from public, anon;
+-- Accès des joueurs connectés aux tables (les règles RLS ci-dessus limitent chacun à ses propres lignes)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.progress, public.sessions, public.runs to authenticated;
 grant execute on function public.save_progress(jsonb, jsonb, integer) to authenticated;
 grant execute on function public.touch_session(uuid) to authenticated;
 grant execute on function public.get_leaderboard(integer, boolean, integer) to authenticated;
