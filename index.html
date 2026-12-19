@@ -1737,7 +1737,7 @@ let RUN=null;
 function runStart(){runEnd('quit');if(!SUPA_URL)return;
   RUN={id:uuid(),session_id:NET.sess,started_at:new Date().toISOString(),t0:st.t,chapter:POS[st.ch],decor:st.ch,night:NIGHT,hits:{},level_times:[],lives_lost:0,hearts:0}}
 function runRow(result,cause){const r=RUN;return{id:r.id,session_id:r.session_id,started_at:r.started_at,ended_at:new Date().toISOString(),
-  duration_s:Math.min(36000,Math.round((st.t-r.t0)*10)/10),chapter:r.chapter,decor:r.decor,night:r.night,level:Math.max(1,Math.min(20,st.lv)),
+  duration_s:Math.min(36000,Math.round((st.t-r.t0)*10)/10),chapter:r.chapter,decor:r.decor,night:r.night,level:Math.max(1,Math.min(999,st.lv)),
   score:Math.min(1e6,st.score),pearls:st.pearls,obstacles:st.passed,best_combo:st.bestCombo,lives_lost:r.lives_lost,hearts:r.hearts,
   stars:st.lv>=20?3:st.lv>=15?2:st.lv>=10?1:0,result,cause:cause||null,hits:r.hits,level_times:r.level_times,version:APPV,_u:NET.user?NET.user.id:null}}
 function runEnd(result,cause){if(!RUN)return;const row=runRow(result,cause);RUN=null;LS.del('pv-cur');
@@ -1888,7 +1888,7 @@ function boardHtml(){
   else if(!B.rows)list=`<p>Chargement…</p>`;
   else if(!B.rows.length)list=`<p>Pas encore de score ici. Soyez le premier !</p>`;
   else{let prev=0;list='<ol class="board">'+B.rows.map(r=>{const gap=r.rank>prev+1&&prev?'<li class="gap">…</li>':'';prev=r.rank;
-    return gap+`<li class="${r.is_me?'me':''}"><span class="rk">${r.rank}</span><span class="ps">${esc(r.pseudo)}</span><span class="sc">${r.score}</span><span class="lv">niv. ${r.level>=20?'20+':r.level}</span></li>`}).join('')+'</ol>'}
+    return gap+`<li class="${r.is_me?'me':''}"><span class="rk">${r.rank}</span><span class="ps">${esc(r.pseudo)}</span><span class="sc">${r.score}</span><span class="lv">niv. ${r.level}</span></li>`}).join('')+'</ol>'}
   return`<h1>Classement</h1><div class="seg chap" role="group" aria-label="Chapitre">${chs}</div>
     <div class="seg" role="group" aria-label="Jour ou nuit"><button data-bn="0" class="${B.night?'alt':''}" aria-pressed="${!B.night}">☀ Jour</button><button data-bn="1" class="${B.night?'':'alt'}" aria-pressed="${B.night}">☾ Nuit</button></div>
     ${list}<p class="small">Meilleur score de chaque joueur. Connecté : <strong>${esc(NET.pseudo)}</strong><br><button id="out" class="link">Se déconnecter</button></p>
