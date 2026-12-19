@@ -334,7 +334,7 @@ function showOv(){
       return`<button data-c="${c}" class="${cls}${c===st.ch?' sel':''}" aria-label="Chapitre ${p} : ${nm}${nt}, ${n} étoile${n>1?'s':''} sur 3"><span>${p} · ${nm}</span><span class="stars">${STARS(n,cls==='',0,n>=3)}</span></button>`}).join('');
     const foot=unl<4?'Atteignez le niveau 10 d\'un chapitre pour débloquer le suivant':!done?(NIGHT?'Obtenez 3 étoiles à chaque chapitre de nuit':'Obtenez 3 étoiles à chaque chapitre pour débloquer de nouveaux niveaux'):NIGHT?'Bravo, vous avez terminé toutes les nuits !':'Les chapitres de nuit sont débloqués';
     const cyc=all3(SV.d)?`<div class="seg" role="group" aria-label="Jour ou nuit"><button data-n="0" class="${NIGHT?'alt':''}" aria-pressed="${!NIGHT}">☀ Jour</button><button data-n="1" class="${NIGHT?'':'alt'}" aria-pressed="${NIGHT}">☾ Nuit</button></div>`:'';
-    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<p class="ctl"><span class="k l">Droite</span> voler · <span class="k r">Gauche</span> plonger</p><p>${NIGHT?'De nuit, seules les perles comptent : attrapez-les pour avancer !':'Obstacle passé : +1 · Perle : +5, ×2, ×3… en série'}</p><div class="chs">${chs}</div><b>${foot}</b>`;
+    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<p>${NIGHT?'De nuit, seules les perles comptent : attrapez-les pour avancer !':'Obstacle passé : +1 · Perle : +5, ×2, ×3… en série'}</p><div class="chs">${chs}</div><b>${foot}</b>`;
   }else if(st.mode==='login'||st.mode==='board'){
     ov.classList.add('form');ov.innerHTML=st.mode==='login'?loginHtml():boardHtml();netWire();return;
   }else if(st.mode==='win'){
