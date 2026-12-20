@@ -690,7 +690,7 @@ function shapes(o){
   if(o.type==='floe')return[];
   if(o.type==='pseal'){const c=Math.cos(o.a||0),sn=Math.sin(o.a||0);return[[0,10],[26,13],[48,10]].map(([d,r])=>({c:[o.x+d*c,o.y+d*sn,r]}))}
   if(o.type==='penguin')return[{c:[o.x,o.y,13]}];
-  if(o.type==='bear'){const x=o.x,y=SURF+wave(x+40)*.6-9,sw=o.sw||0,L=[{r:[x+10,y-62,78,62]},{c:[x+4,y-52,16]}];if(sw>.15){const an=-sw*1.9,len=34*(1+sw*.25);L.push({c:[x+12-Math.sin(an)*len*-1,y-34+Math.cos(an)*len,14]})}return L}
+  if(o.type==='bear'){const x=o.x+(o.bx||0),y=SURF+wave(o.x+40)*.6-9,sw=o.sw||0,L=[{r:[x+10,y-62-(o.rr||0)*10,78,62]},{c:[o.dir>0?x+92:x+4,y-52-(o.rr||0)*16,16]}];if(sw>.15){const an=-sw*1.9,len=34*(1+sw*.25);L.push({c:[x+12-Math.sin(an)*len*-1,y-34+Math.cos(an)*len,14]})}return L}
   if(o.type==='narwhal')return[{r:[o.x-52,o.y-11,74,8]},{c:[o.x+40,o.y,15]},{c:[o.x+75,o.y,17]},{c:[o.x+110,o.y,12]}];
   return[];
 }
@@ -786,7 +786,12 @@ function update(dt){
     }
     if(o.type==='bear'){
       /* l'ours polaire donne un coup de patte quand le poisson passe près de lui, hors de l'eau */
-      if(isPlay&&!f.dead&&!o.swT&&o.x-fx<110&&o.x-fx>-30&&f.y<SURF+15){o.swT=st.t;play('bear')}
+      /* il se promène d'un bout à l'autre de la glace, se dresse quand le poisson approche, puis frappe */
+      const bx=o.x+(o.bx||0),near=isPlay&&!f.dead&&bx-fx<230&&bx-fx>-40&&f.y<SURF+70;
+      if(!near&&!o.swT){o.wp=(o.wp??o.ph)+dt*1.1;o.mv=Math.cos(o.wp)}else o.mv=0;
+      o.bx=24*Math.sin(o.wp??o.ph);o.dir=o.mv>.05&&!near?1:-1;
+      o.rr=Math.max(0,Math.min(1,(o.rr||0)+(near&&!o.swT?dt*4:-dt*2)));
+      if(isPlay&&!f.dead&&!o.swT&&bx-fx<110&&bx-fx>-30&&f.y<SURF+15){o.swT=st.t;play('bear')}
       o.sw=o.swT?Math.max(0,Math.sin(Math.min(1,(st.t-o.swT)/.7)*Math.PI)):0;
     }
     if(o.type==='penguin'){
@@ -1900,11 +1905,12 @@ function drawPenguin(o){
   ctx.restore();
 }
 function drawBear(o){
-  const x=o.x,y=SURF+wave(x+40)*.6-9,sw=o.sw||0;
-  ctx.save();ctx.translate(x,y);
-  ctx.fillStyle='#e6e0cf';ctx.fillRect(56,-26,11,26);ctx.fillRect(70,-26,11,26);
-  ctx.fillStyle='#f6f2e6';ctx.beginPath();ctx.ellipse(48,-38,40,24,0,0,7);ctx.fill();
-  ctx.fillRect(20,-26,12,26);
+  const x=o.x+(o.bx||0),y=SURF+wave(o.x+40)*.6-9,sw=o.sw||0,wk=Math.abs(o.mv||0)>.05?Math.sin(st.t*7):0,rr=o.rr||0;
+  ctx.save();ctx.translate(x,y);if(o.dir>0){ctx.translate(96,0);ctx.scale(-1,1)} /* il se retourne quand il marche vers la droite */
+  ctx.translate(80,0);ctx.rotate(-.22*rr);ctx.translate(-80,0); /* se dresse un peu en voyant le poisson */
+  ctx.fillStyle='#e6e0cf';ctx.fillRect(56+wk*3,-26,11,26);ctx.fillRect(70-wk*3,-26,11,26);
+  ctx.fillStyle='#f6f2e6';ctx.beginPath();ctx.ellipse(48,-38+Math.abs(wk)*1.5,40,24,0,0,7);ctx.fill();
+  ctx.fillRect(20-wk*3,-26,12,26);
   /* patte avant : se lève et frappe vers le poisson */
   ctx.save();ctx.translate(12,-34);ctx.rotate(sw*1.9);ctx.fillStyle='#efe9da';ctx.fillRect(-6,0,12,34*(1+sw*.25));ctx.fillStyle='#3a3530';for(const k of[-4,0,4])C(k,34*(1+sw*.25),2);ctx.restore();
   ctx.fillStyle='#f6f2e6';C(6,-52,16);ctx.beginPath();ctx.ellipse(-8,-48,10,8,0,0,7);ctx.fill();C(12,-66,5.5);C(0,-66,5.5);
