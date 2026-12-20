@@ -79,7 +79,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #ov button.small{min-height:36px;padding:2px 14px;font-size:15px;margin:0}
 #ov .acct{display:flex;justify-content:center;align-items:center;gap:10px;margin:2px 0 6px;font-weight:600}
 #ov .ctl{font-size:16px}
-#ov .board{list-style:none;margin:8px 0;padding:0;text-align:left;max-height:40vh;overflow-y:auto}
+#ov .board{list-style:none;margin:8px 0;padding:0;text-align:left;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #ov .board li{display:grid;grid-template-columns:2.2em 1fr auto 4.6em;gap:6px;align-items:baseline;padding:6px 10px;border-radius:12px;font-size:16px}
 #ov .board li:nth-child(odd){background:rgba(27,95,168,.07)}
 #ov .board li.me{background:#ffe27a;color:#3b1d2e;font-weight:700}
@@ -2009,16 +2009,17 @@ function boardHtml(){
     return gap+`<li class="${r.is_me?'me':''}"><span class="rk">${r.rank}</span><span class="ps">${esc(r.pseudo)}</span><span class="sc">${r.score}</span><span class="lv">niv. ${r.level}</span></li>`}).join('')+'</ol>'}
   return`<h1>Classement</h1><div class="seg chap" role="group" aria-label="Chapitre">${chs}</div>
     <div class="seg" role="group" aria-label="Jour ou nuit"><button data-bn="0" class="${B.night?'alt':''}" aria-pressed="${!B.night}">☀ Jour</button><button data-bn="1" class="${B.night?'':'alt'}" aria-pressed="${B.night}">☾ Nuit</button></div>
-    ${list}<p class="small">Meilleur score de chaque joueur. Connecté : <strong>${esc(NET.pseudo)}</strong><br><button id="out" class="link">Se déconnecter</button></p>
+    ${list}<p class="small">Meilleur score de chaque joueur${B.rows&&B.rows.length>6?` · ${B.rows.length} joueurs, faites glisser la liste`:''}. Connecté : <strong>${esc(NET.pseudo)}</strong><br><button id="out" class="link">Se déconnecter</button></p>
     <button id="back">Retour</button>`;
 }
 let boardTok=0;
 async function boardLoad(){
   const B=NET.bd,tok=++boardTok;B.rows=null;B.err=0;showOv();
   const t=setTimeout(()=>{if(tok===boardTok&&!B.rows){B.err=1;if(st.mode==='board')showOv()}},10000);
-  try{const{data,error}=await NET.sb.rpc('get_leaderboard',{p_decor:B.decor,p_night:B.night,p_limit:20});
+  try{const{data,error}=await NET.sb.rpc('get_leaderboard',{p_decor:B.decor,p_night:B.night,p_limit:500});
     if(tok!==boardTok)return;if(error)B.err=1;else B.rows=data||[]}catch(e){if(tok===boardTok)B.err=1}
-  clearTimeout(t);if(st.mode==='board'&&tok===boardTok)showOv();
+  clearTimeout(t);if(st.mode==='board'&&tok===boardTok){showOv(); /* ma ligne en haut de la liste (un peu de place au-dessus) */
+    const ol=ov.querySelector('.board'),me=ol&&ol.querySelector('li.me');if(me)ol.scrollTop=Math.max(0,me.offsetTop-ol.offsetTop-me.offsetHeight*2.2)}
 }
 async function netLater(){
   st.mode='title';showOv();if(NET.user||!NET.sb||NET.busy)return;

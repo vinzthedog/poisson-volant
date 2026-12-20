@@ -144,7 +144,7 @@ returns table (rank bigint, pseudo text, score integer, level smallint, is_me bo
 language sql stable security definer set search_path = public as $$
   with best as (
     select distinct on (r.user_id) r.user_id, r.score, r.level, r.ended_at
-    from public.runs r
+    from public.runs r join public.profiles p0 on p0.id = r.user_id  -- seuls les joueurs avec pseudo sont classés
     where r.decor = p_decor and r.night = p_night and r.score > 0
     order by r.user_id, r.score desc, r.ended_at asc
   ), ranked as (
@@ -152,7 +152,7 @@ language sql stable security definer set search_path = public as $$
   )
   select x.rk, p.pseudo, x.score, x.level, x.user_id = auth.uid()
   from ranked x join public.profiles p on p.id = x.user_id
-  where x.rk <= least(greatest(p_limit, 1), 100) or x.user_id = auth.uid()
+  where x.rk <= least(greatest(p_limit, 1), 500) or x.user_id = auth.uid()
   order by x.rk;
 $$;
 
