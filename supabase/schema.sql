@@ -43,8 +43,8 @@ create table if not exists public.runs (
   started_at  timestamptz not null,
   ended_at    timestamptz not null,
   duration_s  real check (duration_s between 0 and 36000),
-  chapter     smallint check (chapter between 1 and 4),   -- position dans le menu
-  decor       smallint check (decor between 1 and 4),     -- 1 Caraïbes, 2 Californie, 3 Bretagne, 4 Hawaï
+  chapter     smallint check (chapter between 1 and 5),   -- position dans le menu
+  decor       smallint check (decor between 1 and 5),     -- 1 Caraïbes, 2 Californie, 3 Bretagne, 4 Hawaï, 5 Banquise
   night       boolean not null default false,
   level       smallint check (level between 1 and 999),
   score       integer check (score between 0 and 1000000),
@@ -73,6 +73,11 @@ create table if not exists public.admins (
 -- Le jeu continue après le niveau 20 : on accepte les niveaux jusqu'à 999
 alter table public.runs drop constraint if exists runs_level_check;
 alter table public.runs add constraint runs_level_check check (level between 1 and 999);
+-- 5e chapitre (Banquise)
+alter table public.runs drop constraint if exists runs_chapter_check;
+alter table public.runs add constraint runs_chapter_check check (chapter between 1 and 5);
+alter table public.runs drop constraint if exists runs_decor_check;
+alter table public.runs add constraint runs_decor_check check (decor between 1 and 5);
 
 alter table public.profiles enable row level security;
 alter table public.progress enable row level security;
@@ -118,12 +123,12 @@ begin
     select k, max(least(greatest(v::int, 0), 3)) as v
     from (select key k, value v from jsonb_each_text(coalesce(cur.stars_day, '{}'::jsonb))
           union all select key, value from jsonb_each_text(coalesce(p_day, '{}'::jsonb))) s
-    where k in ('1', '2', '3', '4') group by k) t;
+    where k in ('1', '2', '3', '4', '5') group by k) t;
   select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) into merged_night from (
     select k, max(least(greatest(v::int, 0), 3)) as v
     from (select key k, value v from jsonb_each_text(coalesce(cur.stars_night, '{}'::jsonb))
           union all select key, value from jsonb_each_text(coalesce(p_night, '{}'::jsonb))) s
-    where k in ('1', '2', '3', '4') group by k) t;
+    where k in ('1', '2', '3', '4', '5') group by k) t;
   insert into public.progress as p (user_id, stars_day, stars_night, best, updated_at)
   values (auth.uid(), merged_day, merged_night, greatest(coalesce(p_best, 0), coalesce(cur.best, 0)), now())
   on conflict (user_id) do update set stars_day = excluded.stars_day, stars_night = excluded.stars_night,
