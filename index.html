@@ -101,7 +101,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <button id="pz" hidden aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><g class="ps"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></g><path class="pl" d="M8 5.5v13l11-6.5z"/></svg></button>
 <script>
 {
-const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ov=document.getElementById('ov');
+const cv=document.getElementById('c'),ov=document.getElementById('ov');let ctx=cv.getContext('2d'); /* « let » : la nuit, les obstacles sont dessinés sur un calque à part */
 const SURF=330,FLOOR=650,VH=800;
 let W,H,S,VW,dpr,GW,OX=0,WV=500,TOP=0,rot=false;
 /* jeu en format vertical uniquement : sur un écran large on affiche une colonne verticale, sur un téléphone couché on demande de le redresser */
@@ -1090,6 +1090,51 @@ function nightLights(){
     for(let i=0;i<3;i++){const x=m(i*170+70-st.scroll*.06,WV+510)-255;torch(x,SURF,i);refl(x,'255,150,50',8)}
   }
 }
+
+/* ---------- obstacles de nuit : assombris, avec leurs propres lumières ---------- */
+let NOC=null,NOX=null;
+const NOTINT=new Set(['pearl','heart','volcano','bomb','current']); /* déjà lumineux : pas assombris */
+function drawObsNight(DRW){
+  if(!NOC||NOC.width!==cv.width||NOC.height!==cv.height){NOC=document.createElement('canvas');NOC.width=cv.width;NOC.height=cv.height;NOX=NOC.getContext('2d')}
+  const main=ctx,tf=main.getTransform();
+  NOX.setTransform(1,0,0,1,0,0);NOX.globalCompositeOperation='source-over';NOX.clearRect(0,0,NOC.width,NOC.height);NOX.setTransform(tf);
+  ctx=NOX;try{for(const o of st.obs)if(!NOTINT.has(o.type))DRW[o.type](o)}finally{ctx=main}
+  NOX.setTransform(1,0,0,1,0,0);NOX.globalCompositeOperation='source-atop';NOX.fillStyle='rgba(12,16,52,.5)';NOX.fillRect(0,0,NOC.width,NOC.height);
+  main.save();main.setTransform(1,0,0,1,0,0);main.drawImage(NOC,0,0);main.restore();
+  for(const o of st.obs){if(NOTINT.has(o.type))DRW[o.type](o);else obsLights(o)}
+  lightRefl();
+}
+const blink=(f,ph=0)=>Math.sin(st.t*f+ph)>0;
+function beam(x,y,dx,dy,spread,a){const g=ctx.createLinearGradient(x,y,x+dx,y+dy);g.addColorStop(0,`rgba(255,245,200,${a})`);g.addColorStop(1,'rgba(255,245,200,0)');
+  const L=Math.hypot(dx,dy),nx=-dy/L*spread,ny=dx/L*spread;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx+nx,y+dy+ny);ctx.lineTo(x+dx-nx,y+dy-ny);ctx.closePath();ctx.fill()}
+function obsLights(o){
+  const x=o.x,t=st.t;let y;
+  switch(o.type){
+    case'boat':y=SURF+wave(x+75);bulb(x+81,y-158,'255,250,220');glow(x+66,y-54,40,'255,200,110',.35);ctx.fillStyle='#ffd27a';ctx.fillRect(x+48,y-60,14,12);ctx.fillRect(x+70,y-60,14,12);bulb(x+18,y-14,'255,70,70',.9);bulb(x+140,y-14,'90,255,120',.9);refl(x+81,'255,220,150',12);break;
+    case'ferry':y=SURF+wave(x+200)*.4;ctx.fillStyle='#ffd98a';for(let r=0;r<2;r++)for(let i=0;i<16;i++)if((i*7+r*3)%5)ctx.fillRect(x+82+i*18,y-98+r*24,11,8);ctx.fillStyle='#bfe8ff';ctx.fillRect(x+76,y-126,80,9);
+      for(let i=0;i<14;i++)glow(x+40+i*27,y-12,7,'255,230,160',.7);
+      glow(x+220,y-80,170,'255,210,120',.18);bulb(x+310,y-174,'255,255,255',blink(4)?1:.3);bulb(x+75,y-60,'255,70,70');bulb(x+380,y-60,'90,255,120');refl(x+150,'255,215,130',40);refl(x+300,'255,215,130',40);break;
+    case'trawler':y=SURF+wave(x+95);ctx.fillStyle='#ffd27a';for(const wx of[44,62,80])ctx.fillRect(x+wx,y-66,12,11);glow(x+68,y-60,50,'255,210,130',.3);
+      beam(x+180,y-92,30,150,30,.22);bulb(x+180,y-92,'255,250,220');bulb(x+110,y-124,'255,255,255',blink(5)?1:.3);bulb(x+40,y-20,'255,70,70',blink(3)?1:.4);refl(x+130,'255,230,170',20);break;
+    case'pirate':y=SURF+wave(x+100);for(const lx of[177,195]){glow(x+lx,y-42,26,'255,190,90',.5)}const fl=.8+.2*Math.sin(t*11);glow(x+212,y-62,34,'255,160,60',.55*fl);ctx.fillStyle='#ffcf6a';ctx.fillRect(x+208,y-70,8,10);
+      bulb(x+81,y-176,'255,230,180',.8);refl(x+190,'255,180,90',18);break;
+    case'plane':{ctx.save();ctx.translate(x,o.y);bulb(-2,0,'255,255,255',blink(9)?1:.2);bulb(40,-14,'255,60,60',blink(3)?1:.25);bulb(70,-20,'255,255,255',blink(5,1)?1:.2);
+      glow(183,0,90,'255,240,200',.18);ctx.restore();beam(x-2,o.y+2,-160,30,22,.18);break}
+    case'heli':{const hy=o.y;beam(x+40,hy+12,-20,SURF-hy+40,40,.2);bulb(x+40,hy+10,'255,255,230');bulb(x+152,hy-30,'255,60,60',blink(4)?1:.2);bulb(x+10,hy-22,'255,255,255',blink(6,2)?1:.15);break}
+    case'sub':for(const px of[34,140,165,190])glow(x+px,o.y-3,16,'255,227,138',.55);beam(x,o.y,-170,10,34,.2);bulb(x+90,SURF-24,'255,60,60',blink(3)?1:.25);break;
+    case'jetski':y=SURF+wave(x+40);if(x<WV-24){beam(x+6,y-20,-150,4,18,.25);bulb(x+6,y-20,'255,255,230')}break;
+    case'canoe':y=SURF+wave(x+85);torch(x+170,y-14,o.ph||0);refl(x+170,'255,150,50',8);break;
+    case'pontoon':y=SURF+wave(x+60);for(const lx of[6,114]){ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+lx,y-10);ctx.lineTo(x+lx,y-26);ctx.stroke();bulb(x+lx,y-28,'255,220,140');refl(x+lx,'255,220,140',8)}break;
+    case'buoy':y=SURF+wave(x)-2;bulb(x,y-2,'255,80,60',blink(2.4,o.ph)?1:.25);break;
+    case'diver':{ctx.save();ctx.translate(o.x,o.y);beam(-9,-2,-150,10,30,.22);bulb(-9,-2,'255,255,230');ctx.restore();break}
+    case'jelly':{const jc=JC[st.ch];glow(o.x,o.y-6,46,'150,220,255',.28+.12*Math.sin(t*3+(o.ph||0)));break}
+    case'school':for(const f of o.f){if(f.s>1.1)glow(o.x+50+f.dx,o.y+f.dy,12,'140,230,255',.35)}break;
+    case'puffer':glow(o.x,o.y??o.by,30,'190,255,170',.2);break;
+    case'coral':case'reef':for(let k=0;k<5;k++){const px=x+12+k*((o.w||100)-20)/4,py=FLOOR-(o.h||40)*.5-((k*37)%20);glow(px,py,10,['120,255,220','255,120,230','150,180,255'][k%3],.45+.3*Math.sin(t*2+k*1.7))}break;
+    case'surfer':y=SURF+wave(x+40);glow(x+60,y-6,26,'120,230,255',.22);break;
+    case'parasail':{const hx=x+230+Math.sin(t*1.3+o.ph)*8;bulb(hx,o.py-6,'255,80,80',blink(4)?1:.3);break}
+  }
+}
 function nightSea(){
   ctx.beginPath();ctx.moveTo(0,VH);for(let x=0;x<=WV+10;x+=10)ctx.lineTo(x,SURF+wave(x));ctx.lineTo(WV+10,VH);ctx.closePath();ctx.fillStyle=NT[st.ch].w;ctx.fill();
 }
@@ -1818,7 +1863,8 @@ function draw(){
   ctx.save();ctx.translate(0,SURF*(1-st.z));ctx.scale(st.z,st.z); /* dézoom centré sur la surface : l'horizon reste à mi-hauteur */
   drawSky();if(NIGHT){nightSky();nightLights()}drawSea();if(NIGHT){nightSea();lightRefl()}if(st.ch===3||st.storm)drawRain();
   ctx.save();ctx.setTransform(S*dpr,0,0,S*dpr,0,0);drawBanner();ctx.restore();
-  for(const o of st.obs)({school:drawSchool,puffer:drawPuffer,kelp:drawKelp,surfer:drawSurfer,rock:drawRock,buoy:drawBuoy,gannet:drawGannet,sub:drawSub,heli:drawHeli,manta:drawManta,canoe:drawCanoe,eel:drawEel,volcano:drawVolcano,bomb:drawBomb,breach:drawBreach,barracuda:drawBarracuda,pirate:drawPirate,parasail:drawParasail,pontoon:drawPontoon,sealion:drawSealion,orca:drawOrca,ferry:drawFerry,seal:drawSeal,ghostnet:drawGhostnet,current:drawCurrent,boat:drawBoat,gull:drawGull,jelly:drawJelly,coral:drawCoral,pearl:drawPearl,heart:drawHeart,whale:drawWhale,jetski:drawJetski,trawler:drawTrawler,diver:drawDiver,turtle:drawTurtle,reef:drawReef,shark:drawShark,dolphin:drawDolphin,plane:drawPlane})[o.type](o);
+  const DRW=({school:drawSchool,puffer:drawPuffer,kelp:drawKelp,surfer:drawSurfer,rock:drawRock,buoy:drawBuoy,gannet:drawGannet,sub:drawSub,heli:drawHeli,manta:drawManta,canoe:drawCanoe,eel:drawEel,volcano:drawVolcano,bomb:drawBomb,breach:drawBreach,barracuda:drawBarracuda,pirate:drawPirate,parasail:drawParasail,pontoon:drawPontoon,sealion:drawSealion,orca:drawOrca,ferry:drawFerry,seal:drawSeal,ghostnet:drawGhostnet,current:drawCurrent,boat:drawBoat,gull:drawGull,jelly:drawJelly,coral:drawCoral,pearl:drawPearl,heart:drawHeart,whale:drawWhale,jetski:drawJetski,trawler:drawTrawler,diver:drawDiver,turtle:drawTurtle,reef:drawReef,shark:drawShark,dolphin:drawDolphin,plane:drawPlane});
+  if(NIGHT)drawObsNight(DRW);else for(const o of st.obs)DRW[o.type](o);
   drawFish();drawStamina();drawParts();drawSurface();drawSeabed();
   if(st.storm){const e=st.t-st.storm;for(const lt of[.1,3.4]){const d=e-lt;if(d>0&&d<.3){ctx.fillStyle=`rgba(255,255,255,${.6*(1-d/.3)})`;ctx.fillRect(0,TOP,WV,VH-TOP)}}}
   ctx.restore();
