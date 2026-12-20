@@ -553,7 +553,7 @@ const ALLP=(()=>{const m=new Map();for(let c=1;c<=5;c++)for(const[k,,w]of POOL[c
 const POOLD=POOL.map(P=>P&&P.filter(e=>!['cdown','cup'].includes(e[0])));
 const curPool=()=>(NIGHT?POOL:POOLD)[st.ch];
 const need=()=>[0,7,8,9,10,11][POS[st.ch]];
-const REEF_OK=new Set(['iceberg','penguins','pseals','bear','narwhal','narwhalgull','bearorca','canoe','bombs','surfpack','manta','barracuda','parasail','sealions','orca','seal','cup','heli','gull','jelly','arc','turtle','turtles','gj','jj','coral','boat','dolphin','jetski','shark','plane','jetgull','dolphinjelly','school','puffer','schooljelly','surfer','gannet','whale']);
+const REEF_OK=new Set(['penguins','pseals','bear','narwhal','narwhalgull','bearorca','canoe','bombs','surfpack','manta','barracuda','parasail','sealions','orca','seal','cup','heli','gull','jelly','arc','turtle','turtles','gj','jj','coral','boat','dolphin','jetski','shark','plane','jetgull','dolphinjelly','school','puffer','schooljelly','surfer','gannet','whale']);
 const RK=[null,['brain','fan','anemone','tubes'],['urchin','star','rocks'],['mussel','beadlet','boulder'],['brain','anemone','urchin','star'],['urchin','star','rocks']];
 function spawn(){
   const x=WV+60,v=st.lv+(POS[st.ch]-1)*3+(NIGHT?3:0),l=st.lv,L=[],pool=curPool();
