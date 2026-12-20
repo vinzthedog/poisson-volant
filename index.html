@@ -597,7 +597,7 @@ function spawn(){
   for(const o of L){o.y=o.by??o.y}
   st.obs.push(...L);const m=L.filter(o=>!['pearl','heart','current'].includes(o.type));if(m.length)st.groups.push({m});
   const right=Math.max(...L.filter(o=>!o.fast).map(o=>o.x+(o.w||30)))-x;
-  st.next=st.dist+right+Math.max(170,330-(v-1)*13)+R(0,50);
+  st.next=st.dist+right+Math.max(170-Math.min(30,Math.max(0,l-20)*1.5),330-(v-1)*13)+R(0,50); /* après 20 : un peu plus serré */
 }
 function intro(){if(st.lv===1&&st.ch===1)return;const nw=st.lv<=NL&&curPool().find(e=>e[1]===st.lv);if(nw){st.force=nw[0];st.boost=3}}
 function nextLevel(){
@@ -808,7 +808,7 @@ function update(dt){
     if(!o.seen&&o.x<WV-10&&!['pearl','heart','coral','reef','jetski','kelp','rock','gannet','puffer','sub','barracuda','sealion','seal','pontoon','ghostnet','current','volcano','eel','bomb','breach'].includes(o.type)){o.seen=1;if(o.type!=='diver'||o.c==='#2bb08a')if(o.type!=='dolphin'||o.lead)play({gull:'gull',boat:'horn',whale:'whale',jelly:'blub',trawler:'trawler',diver:'divers',plane:'plane',turtle:'turtle',shark:'shark',dolphin:'dolphin',school:'school',surfer:'surf',buoy:'bell',heli:'heli',manta:'manta',pirate:'pirate',parasail:'motor',orca:'orca',ferry:'ferry',canoe:'canoe'}[o.type])}
   }
   if(isPlay){
-    st.speed=Math.min(440,200+(POS[st.ch]-1)*20+(st.lv-1)*10+st.lp);
+    st.speed=Math.min(440,200+(POS[st.ch]-1)*20+(st.lv-1)*10+st.lp)+Math.min(140,Math.max(0,st.lv-20)*5); /* après le niveau 20 : accélération douce */
     st.dist+=spd*dt;
     if(f.y>FLOOR-90&&!f.dead){st.lowT=(st.lowT||0)+dt;if(st.lowT>2)st.reefNow=true}else st.lowT=Math.max(0,(st.lowT||0)-dt*2);
     if(NIGHT&&st.lv>=(st.ch===3?3:5)&&!st.trans){
