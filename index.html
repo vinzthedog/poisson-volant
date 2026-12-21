@@ -90,6 +90,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #ov.night .small,#ov.night .board .lv{color:#b8c0e8}#ov.night button.link{color:#ffd23f}#ov.night .board li:nth-child(odd){background:rgba(255,255,255,.06)}
 #ov.night .board .rk{color:#ffd23f}#ov.night .board li.me .rk{color:#1b5fa8}#ov.night .board li.me{background:#ffe27a}#ov.night .board li.me .lv{color:#7a6070}#ov.night .err{color:#ff8a7a}
 /* tutoriel écran d'accueil */
+#ov button.icn{padding:2px 10px;font-size:18px}
+#ov button.tipb{display:block;width:100%;margin:10px 0 0;min-height:40px;padding:6px 12px;font-size:15px;line-height:1.25;background:#fff6d6;color:#1b5fa8;box-shadow:0 3px 0 #e0c46a;outline:2px solid #f2a900}
 #ov h1.h2{font-size:clamp(26px,7.5vw,34px)}#ov p.intro{font-size:15px;line-height:1.3}#ov .tuto strong{font-weight:700;color:#1b5fa8}#ov.night .tuto strong{color:#ffd23f}
 #ov .tuto{list-style:none;margin:8px 0;padding:0;text-align:left}
 #ov .tuto li{margin:0 0 10px}#ov .tuto p{margin:0 0 5px;font-size:15px;line-height:1.3}
@@ -371,16 +373,16 @@ function showOv(){
       return`<button data-c="${c}" class="${cls}${c===st.ch?' sel':''}" aria-label="Chapitre ${p} : ${nm}${nt}, ${n} étoile${n>1?'s':''} sur 3"><span>${p} · ${nm}</span><span class="stars">${STARS(n,cls==='',0,n>=3)}</span></button>`}).join('');
     const foot=unl<4?'Atteignez le niveau 10 d\'un chapitre pour débloquer le suivant':unl<5?'Obtenez 2 étoiles dans les 4 premiers chapitres pour débloquer la Banquise':!done?(NIGHT?'Obtenez 3 étoiles à chaque chapitre de nuit':'Obtenez 3 étoiles à chaque chapitre pour débloquer de nouveaux niveaux'):NIGHT?'Bravo, vous avez terminé toutes les nuits !':'Les chapitres de nuit sont débloqués';
     const cyc=all3(SV.d)?`<div class="seg" role="group" aria-label="Jour ou nuit"><button data-n="0" class="${NIGHT?'alt':''}" aria-pressed="${!NIGHT}">☀ Jour</button><button data-n="1" class="${NIGHT?'':'alt'}" aria-pressed="${NIGHT}">☾ Nuit</button></div>`:'';
-    const canInst=NET.user&&NET.pseudo&&!NET.guest&&!standalone();
-    if(canInst&&!LS.get('pv-tuto',0)){LS.set('pv-tuto',1);st.mode='inst';return showOv()} /* tutoriel montré une fois, juste après la connexion */
-    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>${canInst?'<br><button id="inst" class="link">📲 Mettre le jeu sur l\'écran d\'accueil</button>':''}`;
+    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>`;
   }else if(st.mode==='login'||st.mode==='board'||st.mode==='inst'){
     ov.classList.add('form');ov.innerHTML=st.mode==='login'?loginHtml():st.mode==='inst'?instHtml():boardHtml();netWire();return;
   }else if(st.mode==='win'){
     ov.innerHTML=`<h1>Félicitations !</h1><div class="big3" role="img" aria-label="3 étoiles sur 3">${STARS(3)}</div><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name}${NIGHT?' de nuit':''} terminé</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':NIGHT&&all3(SV.n)?'<p class="nt">Toutes les nuits sont terminées, bravo !</p>':''}<p>Score <big>${st.score}</big></p><p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p><button id="men">Menu</button>`;
   }else{
     const got=st.lv>=20?3:st.lv>=15?2:st.lv>=10?1:0;
-    ov.innerHTML=`<h1>${st.lv>=20?'Bravo !':'Perdu !'}</h1>${DEATH[st.cause]?`<p class="why">${DEATH[st.cause]}</p>`:''}<p>Score <big>${st.score}</big></p><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name} — niveau ${st.lv}</p>${got?`<div class="won" role="img" aria-label="${got} étoile${got>1?'s':''} gagnée${got>1?'s':''}">${STARS(got)}</div>`:''}<p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':''}${st.newNight?'':`<button id="go">${POS[st.ch]>1?'Rejouer le chapitre '+POS[st.ch]:'Rejouer'}</button>`}${st.newNight?'<button id="men">Découvrir la nuit</button>':'<button id="men" class="alt">Menu</button>'}`;
+    /* après quelques parties (5e, 15e, 30e), on propose une fois de mettre le jeu sur l'écran d'accueil */
+    const tip=!standalone()&&!LS.get('pv-tuto',0)&&[5,15,30].includes(LS.get('pv-plays',0));
+    ov.innerHTML=`<h1>${st.lv>=20?'Bravo !':'Perdu !'}</h1>${DEATH[st.cause]?`<p class="why">${DEATH[st.cause]}</p>`:''}<p>Score <big>${st.score}</big></p><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name} — niveau ${st.lv}</p>${got?`<div class="won" role="img" aria-label="${got} étoile${got>1?'s':''} gagnée${got>1?'s':''}">${STARS(got)}</div>`:''}<p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':''}${st.newNight?'':`<button id="go">${POS[st.ch]>1?'Rejouer le chapitre '+POS[st.ch]:'Rejouer'}</button>`}${st.newNight?'<button id="men">Découvrir la nuit</button>':'<button id="men" class="alt">Menu</button>'}${tip?'<button id="inst" class="tipb">📲 Vous aimez le jeu ? Mettez-le sur votre écran d\'accueil</button>':''}`;
   }
   for(const b of ov.querySelectorAll('[data-c]'))b.onclick=e=>{e.stopPropagation();audio();reset(+b.dataset.c);up()};
   const go=document.getElementById('go');
@@ -402,7 +404,7 @@ function reset(c=st.ch){
   Object.assign(st,{mode:'ready',score:0,passed:0,pearls:0,combo:0,bestCombo:0,speed:200,dist:0,next:260,obs:[],groups:[],ch:c,lv:1,lp:0,cold:0,iceNew:false,z:1,lives:3,inv:0,heartAt:10,lowT:0,reefNow:false,hist:[],lastKey:null,boost:0,force:null,paused:false,trans:null,
     storm:0,nextStorm:st.t+R(4,10),banner:null});
   Object.assign(st.fish,{y:SURF,vy:0,dead:false});theme();showOv()}
-function letsGo(){if(st.mode!=='ready')return;const c=st.ch;
+function letsGo(){if(st.mode!=='ready')return;LS.set('pv-plays',LS.get('pv-plays',0)+1);const c=st.ch;
   Object.assign(st,{mode:'play',next:st.dist+260,nextStorm:st.t+R(4,10),banner:{t:st.t,title:'Chapitre '+POS[c],sub:CH[c].name+(NIGHT?' · '+NT[c].n:''),dur:3}});
   st.fish.vy=-150;intro();runStart();showOv()}
 function toTitle(){runEnd('quit');if(st.newNight){st.newNight=false;setNight(true)}if(POS[st.ch]>unl)st.ch=ORD[1];theme();Object.assign(st,{storm:0,mode:'title',paused:false,obs:[],groups:[],trans:null,banner:null,demo:1});Object.assign(st.fish,{y:SURF,vy:0,dead:false});showOv()}
@@ -2252,9 +2254,10 @@ function instHtml(){
     <ol class="tuto">${steps}</ol><button id="back">C'est compris !</button>`;
 }
 function acctRow(){
-  if(!NET.sb)return'';
-  return NET.user&&NET.pseudo?`<div class="acct"><span>👤 ${esc(NET.pseudo)}</span><button id="brd" class="alt small">🏆 Classement</button></div>`
-    :`<div class="acct"><button id="lgn" class="alt small">👤 Se connecter</button></div>`;
+  const ib=standalone()?'':`<button id="inst" class="alt small icn" aria-label="Mettre le jeu sur l'écran d'accueil" title="Mettre le jeu sur l'écran d'accueil">📲</button>`;
+  if(!NET.sb)return ib?`<div class="acct">${ib}</div>`:'';
+  return NET.user&&NET.pseudo?`<div class="acct"><span>👤 ${esc(NET.pseudo)}</span><button id="brd" class="alt small">🏆 Classement</button>${ib}</div>`
+    :`<div class="acct"><button id="lgn" class="alt small">👤 Se connecter</button>${ib}</div>`;
 }
 function loginHtml(){
   const A=NET.auth,F=NET.form,v=k=>esc(F[k]||''),dis=NET.busy?' disabled':'';
@@ -2304,9 +2307,9 @@ function netWire(){
   on('lgn',()=>{st.mode='login';NET.auth='in';NET.err='';showOv()});
   on('brd',()=>{st.mode='board';NET.bd.decor=st.ch;NET.bd.night=NIGHT;boardLoad()});
   on('later',netLater);
-  on('inst',()=>{st.mode='inst';showOv()});
+  on('inst',()=>{LS.set('pv-tuto',1);st.instFrom=st.mode;st.mode='inst';showOv()});
   on('instgo',async()=>{const e=instEvt;instEvt=null;if(!e)return;e.prompt();try{await e.userChoice}catch(_){}st.mode='title';showOv()});
-  on('back',()=>{st.mode='title';showOv()});
+  on('back',()=>{st.mode=st.mode==='inst'&&st.instFrom==='over'?'over':'title';showOv()});
   on('out',()=>{netLogout()});
   for(const b of ov.querySelectorAll('[data-a]'))b.onclick=e=>{e.stopPropagation();NET.auth=b.dataset.a;NET.err='';showOv()};
   for(const b of ov.querySelectorAll('[data-bd]'))b.onclick=e=>{e.stopPropagation();NET.bd.decor=+b.dataset.bd;boardLoad()};
