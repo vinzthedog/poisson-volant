@@ -89,6 +89,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #ov .seg.chap{gap:4px}#ov .seg.chap button{padding:2px 8px;font-size:13px;min-height:32px}
 #ov.night .small,#ov.night .board .lv{color:#b8c0e8}#ov.night button.link{color:#ffd23f}#ov.night .board li:nth-child(odd){background:rgba(255,255,255,.06)}
 #ov.night .board .rk{color:#ffd23f}#ov.night .board li.me .rk{color:#1b5fa8}#ov.night .board li.me{background:#ffe27a}#ov.night .board li.me .lv{color:#7a6070}#ov.night .err{color:#ff8a7a}
+/* tutoriel écran d'accueil */
+#ov h1.h2{font-size:clamp(26px,7.5vw,34px)}#ov p.intro{font-size:15px;line-height:1.3}#ov .tuto strong{font-weight:700;color:#1b5fa8}#ov.night .tuto strong{color:#ffd23f}
+#ov .tuto{list-style:none;margin:8px 0;padding:0;text-align:left}
+#ov .tuto li{margin:0 0 10px}#ov .tuto p{margin:0 0 5px;font-size:15px;line-height:1.3}
+#ov .mk{display:flex;align-items:center;gap:8px;background:#eef2f7;border-radius:14px;padding:8px 12px;color:#2b3a4f;font-size:15px}
+#ov .mk.bar{justify-content:space-around;font-size:22px;color:#1b5fa8}#ov .mk.bar .url{flex:1;font-size:14px;color:#2b3a4f}
+#ov .mk.list{flex-direction:column;align-items:stretch;gap:2px;padding:6px}#ov .mk.list div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;color:#5d6878}
+#ov .mk.top{justify-content:space-between;color:#1b5fa8;font-weight:600}
+#ov .mk .hl{outline:3px solid #f2a900;outline-offset:2px;border-radius:10px;background:#fff6d6;color:#1b5fa8;font-weight:700;display:inline-flex;align-items:center;gap:8px;padding:2px 6px}
+#ov .mk.list div.hl{color:#1b5fa8}
+#ov .mk.app{justify-content:center;background:none;font-weight:700;font-size:17px}#ov .mk.app img{border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#ov.night .mk{background:#2a3570;color:#e8ecff}#ov.night .mk.app{background:none}#ov.night .mk .hl{background:#fff6d6;color:#1b5fa8}#ov.night .mk.list div{color:#c9d0f0}#ov.night .mk.bar,#ov.night .mk.top{color:#ffd23f}#ov.night .mk.list div.hl{color:#1b5fa8}
 @media(prefers-reduced-motion:reduce){#ov{transition:none}#snd.warn{animation:none}#rot svg{animation:none}}
 </style>
 </head>
@@ -359,9 +371,11 @@ function showOv(){
       return`<button data-c="${c}" class="${cls}${c===st.ch?' sel':''}" aria-label="Chapitre ${p} : ${nm}${nt}, ${n} étoile${n>1?'s':''} sur 3"><span>${p} · ${nm}</span><span class="stars">${STARS(n,cls==='',0,n>=3)}</span></button>`}).join('');
     const foot=unl<4?'Atteignez le niveau 10 d\'un chapitre pour débloquer le suivant':unl<5?'Obtenez 2 étoiles dans les 4 premiers chapitres pour débloquer la Banquise':!done?(NIGHT?'Obtenez 3 étoiles à chaque chapitre de nuit':'Obtenez 3 étoiles à chaque chapitre pour débloquer de nouveaux niveaux'):NIGHT?'Bravo, vous avez terminé toutes les nuits !':'Les chapitres de nuit sont débloqués';
     const cyc=all3(SV.d)?`<div class="seg" role="group" aria-label="Jour ou nuit"><button data-n="0" class="${NIGHT?'alt':''}" aria-pressed="${!NIGHT}">☀ Jour</button><button data-n="1" class="${NIGHT?'':'alt'}" aria-pressed="${NIGHT}">☾ Nuit</button></div>`:'';
-    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>`;
-  }else if(st.mode==='login'||st.mode==='board'){
-    ov.classList.add('form');ov.innerHTML=st.mode==='login'?loginHtml():boardHtml();netWire();return;
+    const canInst=NET.user&&NET.pseudo&&!NET.guest&&!standalone();
+    if(canInst&&!LS.get('pv-tuto',0)){LS.set('pv-tuto',1);st.mode='inst';return showOv()} /* tutoriel montré une fois, juste après la connexion */
+    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>${canInst?'<br><button id="inst" class="link">📲 Mettre le jeu sur l\'écran d\'accueil</button>':''}`;
+  }else if(st.mode==='login'||st.mode==='board'||st.mode==='inst'){
+    ov.classList.add('form');ov.innerHTML=st.mode==='login'?loginHtml():st.mode==='inst'?instHtml():boardHtml();netWire();return;
   }else if(st.mode==='win'){
     ov.innerHTML=`<h1>Félicitations !</h1><div class="big3" role="img" aria-label="3 étoiles sur 3">${STARS(3)}</div><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name}${NIGHT?' de nuit':''} terminé</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':NIGHT&&all3(SV.n)?'<p class="nt">Toutes les nuits sont terminées, bravo !</p>':''}<p>Score <big>${st.score}</big></p><p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p><button id="men">Menu</button>`;
   }else{
@@ -426,7 +440,7 @@ function die(o,s){
 function input(x,y,goUp){
   audio();
   if(st.paused){resume();return}
-  if(st.mode==='login'||st.mode==='board')return;
+  if(st.mode==='login'||st.mode==='board'||st.mode==='inst')return;
   if(st.mode==='ready'){if(x==null)letsGo();return}
   if(st.mode==='title')reset(st.ch);
   else if(st.mode==='over'){if(st.t-st.overAt<.7)return;reset(st.ch)}
@@ -2211,6 +2225,32 @@ async function netSubmit(){
   }catch(e){NET.err=authMsg(e)}
   NET.busy=false;showOv();
 }
+/* ---- petit tutoriel : ajouter le jeu sur l'écran d'accueil ---- */
+let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
+const SHARE_SVG='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 15V3M8.5 6.5 12 3l3.5 3.5"/></svg>';
+const PLUS_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+function instHtml(){
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+  const ico='<img src="icons/apple-touch-icon.png" alt="" width="34" height="34">';
+  let steps;
+  if(ios)steps=`<li><p><strong>1.</strong> En bas de Safari, touchez le bouton <strong>Partager</strong>.</p>
+      <div class="mk bar" aria-hidden="true"><span>‹</span><span>›</span><span class="hl">${SHARE_SVG}</span><span>📖</span><span>⧉</span></div></li>
+    <li><p><strong>2.</strong> Faites glisser vers le bas, puis touchez <strong>Sur l'écran d'accueil</strong>.</p>
+      <div class="mk list" aria-hidden="true"><div>☆ Ajouter aux favoris</div><div>🔍 Rechercher dans la page</div><div class="hl">${PLUS_SVG} Sur l'écran d'accueil</div></div></li>
+    <li><p><strong>3.</strong> Touchez <strong>Ajouter</strong>, en haut à droite.</p>
+      <div class="mk top" aria-hidden="true"><span>Annuler</span><span class="hl">Ajouter</span></div></li>`;
+  else if(and)steps=(instEvt?`<li><p>Touchez simplement ce bouton :</p><button id="instgo">📲 Installer le jeu</button></li><li><p class="small">Sinon, faites comme ceci :</p></li>`:'')+
+    `<li><p><strong>1.</strong> Dans Chrome, touchez les <strong>3 petits points</strong>, en haut à droite.</p>
+      <div class="mk bar" aria-hidden="true"><span class="url">vinzthedog.github.io</span><span class="hl dots">⋮</span></div></li>
+    <li><p><strong>2.</strong> Touchez <strong>Ajouter à l'écran d'accueil</strong> (ou <strong>Installer l'application</strong>).</p>
+      <div class="mk list" aria-hidden="true"><div>☆ Favoris</div><div>⤓ Téléchargements</div><div class="hl">📲 Ajouter à l'écran d'accueil</div></div></li>
+    <li><p><strong>3.</strong> Touchez <strong>Ajouter</strong> (ou <strong>Installer</strong>).</p>
+      <div class="mk top" aria-hidden="true"><span>Annuler</span><span class="hl">Ajouter</span></div></li>`;
+  else steps=`<li><p>Ouvrez ce jeu sur votre téléphone, puis revenez ici : le tutoriel vous montrera comment faire.</p></li>`;
+  return`<h1 class="h2">Sur votre téléphone</h1><div class="mk app" aria-hidden="true">${ico}<span>Poisson volant</span></div>
+    <p class="intro">Ajoutez l'icône du poisson sur votre écran d'accueil : le jeu s'ouvrira en un geste, en plein écran, comme une vraie application.</p>
+    <ol class="tuto">${steps}</ol><button id="back">C'est compris !</button>`;
+}
 function acctRow(){
   if(!NET.sb)return'';
   return NET.user&&NET.pseudo?`<div class="acct"><span>👤 ${esc(NET.pseudo)}</span><button id="brd" class="alt small">🏆 Classement</button></div>`
@@ -2264,6 +2304,8 @@ function netWire(){
   on('lgn',()=>{st.mode='login';NET.auth='in';NET.err='';showOv()});
   on('brd',()=>{st.mode='board';NET.bd.decor=st.ch;NET.bd.night=NIGHT;boardLoad()});
   on('later',netLater);
+  on('inst',()=>{st.mode='inst';showOv()});
+  on('instgo',async()=>{const e=instEvt;instEvt=null;if(!e)return;e.prompt();try{await e.userChoice}catch(_){}st.mode='title';showOv()});
   on('back',()=>{st.mode='title';showOv()});
   on('out',()=>{netLogout()});
   for(const b of ov.querySelectorAll('[data-a]'))b.onclick=e=>{e.stopPropagation();NET.auth=b.dataset.a;NET.err='';showOv()};
