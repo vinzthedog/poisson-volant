@@ -315,6 +315,9 @@ const sfx={
   sealion(){for(let i=0;i<3;i++){tone(520,360,.13,'square',.03,i*.2);tone(260,180,.13,'triangle',.05,i*.2)}},
   orca(){tone(700,1500,.35,'sine',.05);tone(1500,800,.4,'sine',.045,.35)},
   ferry(){tone(98,97,1.5,'square',.035);tone(147,146,1.5,'sine',.05)},
+  walrus(){tone(150,95,.45,'sawtooth',.05);tone(120,80,.4,'triangle',.05,.05)},
+  beluga(){tone(1400,2100,.12,'sine',.03);tone(1800,1300,.14,'sine',.03,.14);tone(1500,2300,.1,'sine',.025,.3)},
+  crack(){tone(900,200,.08,'square',.025);tone(300,120,.12,'triangle',.04,.03)},
   seal(){tone(320,230,.3,'sine',.07);tone(330,250,.25,'triangle',.03,.32)},
   thunder(){noise(2.6,.22,160,'lowpass',60);noise(.3,.12,1200,'lowpass',200);noise(2,.15,140,'lowpass',50,3.3)},
   heli(){for(let i=0;i<16;i++){const v=.05*Math.sin(Math.PI*(i+1)/17);noise(.07,v,320,'lowpass',0,i*.1);tone(70,52,.07,'sine',v*.8,i*.1)}},
@@ -348,7 +351,7 @@ const STARP='M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 
 const STARS=(n,onBlue,lock,gold)=>[0,1,2].map(i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STARP}" fill="${i<n?(gold?'#fff':'#ffc21a'):NIGHT&&!onBlue?'rgba(255,255,255,.2)':lock?'#ddd2c4':onBlue?'rgba(255,255,255,.28)':'#dbe4ef'}" stroke="${i<n?(gold?'#b57d00':'#e09a00'):'none'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`).join('');
 const LOCK='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const DEATH={jelly:'Piqué par une méduse',boat:'Contre la coque d\'un bateau',coral:'Contre le corail',gull:'Attrapé par une mouette',whale:'Contre une baleine',jetski:'Percuté par un jet-ski',trawler:'Pris dans le filet du chalutier',diver:'Contre un plongeur',plane:'Contre la banderole de l\'avion',turtle:'Contre une tortue',reef:'Contre le récif',shark:'Croqué par le requin',dolphin:'Percuté par un dauphin',
-  school:'Pris dans le banc de poissons',puffer:'Piqué par le poisson-globe',kelp:'Emmêlé dans le kelp',surfer:'Percuté par un surfeur',rock:'Contre le rocher',buoy:'Pris dans le cordage de la bouée',gannet:'Attrapé par un fou de Bassan',sub:'Contre un sous-marin',heli:'Accroché au treuil de l\'hélicoptère',manta:'Percuté par une raie manta',barracuda:'Mordu par un barracuda',iceberg:'Contre un iceberg',floe:'Contre un bloc de glace',penguin:'Percuté par un manchot',pseal:'Bousculé par un phoque',bear:'Assommé par l\'ours polaire',narwhal:'Embroché par un narval',pirate:'Attrapé par les pirates',parasail:'Pris dans la corde du parachute',pontoon:'Contre le ponton',sealion:'Bousculé par une otarie',orca:'Percuté par une orque',ferry:'Sous la coque du ferry',seal:'Contre un phoque',ghostnet:'Pris dans un filet abandonné',canoe:'Coup de pagaie de la pirogue',eel:'Mordu par une murène',volcano:'Brûlé par le volcan',bomb:'Touché par une bombe volcanique',breach:'Écrasé par une baleine à bosse'};
+  school:'Pris dans le banc de poissons',puffer:'Piqué par le poisson-globe',kelp:'Emmêlé dans le kelp',surfer:'Percuté par un surfeur',rock:'Contre le rocher',buoy:'Pris dans le cordage de la bouée',gannet:'Attrapé par un fou de Bassan',sub:'Contre un sous-marin',heli:'Accroché au treuil de l\'hélicoptère',manta:'Percuté par une raie manta',barracuda:'Mordu par un barracuda',iceberg:'Contre un iceberg',floe:'Contre un bloc de glace',penguin:'Percuté par un manchot',pseal:'Bousculé par un phoque',bear:'Assommé par l\'ours polaire',narwhal:'Embroché par un narval',walrus:'Bousculé par un morse',beluga:'Percuté par un béluga',icesheet:'Contre le plafond de glace',breaker:'Contre le brise-glace',ichunk:'Touché par un bloc de glace',pirate:'Attrapé par les pirates',parasail:'Pris dans la corde du parachute',pontoon:'Contre le ponton',sealion:'Bousculé par une otarie',orca:'Percuté par une orque',ferry:'Sous la coque du ferry',seal:'Contre un phoque',ghostnet:'Pris dans un filet abandonné',canoe:'Coup de pagaie de la pirogue',eel:'Mordu par une murène',volcano:'Brûlé par le volcan',bomb:'Touché par une bombe volcanique',breach:'Écrasé par une baleine à bosse'};
 function showOv(){
   const pzb=document.getElementById('pz');pzb.hidden=st.mode!=='play';pzb.classList.toggle('on',st.paused);pzb.setAttribute('aria-label',st.paused?'Reprendre':'Pause');
   ov.classList.toggle('night',NIGHT);
@@ -542,6 +545,13 @@ const PAT={
   iceberg:[(x,a)=>{const w=R(130,175),h=R(70,115),d=R(150,215+Math.min(20,a.v));a.Ib(x,w,h,d);a.P(x+w/2,Math.random()<.5?SURF-h-60:Math.min(FLOOR-40,SURF+d+50))},['iceberg']],
   penguins:[(x,a)=>{const n=3+(a.v>=14),g=['mix','mix','dive','hop','slide'][Math.floor(R(0,5))];a.Fl(x-10,40+n*34);for(let i=0;i<n;i++)a.Pg(x+18+i*34,i,g);a.P(x+R(120,190),SURF-R(120,160))},['penguin']],
   pseals:[(x,a)=>{a.Fl(x,130);const n=2+(Math.random()<.5);for(let i=0;i<n;i++)a.L.push({type:'pseal',x:x+24+i*38,y:SURF-20,w:60,st:'rest',a:0,ph:R(0,6),trig:R(90,340),ty:R(SURF+35,SURF+95),lead:i===0,b:['dive','leap','stay','bob'][Math.floor(R(0,4))]});a.P(x+R(150,220),R(110,SURF-80))},['pseal']],
+  walrus:[(x,a)=>{a.Fl(x-20,150);a.L.push({type:'walrus',x,w:115,ph:R(0,6),rr:0});a.P(x+60,Math.random()<.5?SURF+R(90,150):SURF-R(130,170))},['walrus']],
+  belugas:[(x,a)=>{const n=3+(a.v>=14),by=R(SURF+105,FLOOR-115),up=Math.random()<.5;for(let i=0;i<n;i++)a.L.push({type:'beluga',x:x+i*78,by,y:by,w:95,vx:-35,ph:i*.9,amp:R(26,36),lead:i===0});a.P(x+n*40,up?SURF-R(90,140):(by<SURF+170?FLOOR-45:SURF+45))},['beluga']],
+  icesheet:[(x,a)=>{a.Sh(x,R(260,340));a.P(x+150,FLOOR-55)},['icesheet']],
+  breaker:[(x,a)=>{a.L.push({type:'breaker',x,w:340,vx:-18,ct:R(.3,.8)});a.P(x+170,FLOOR-55)},['breaker']],
+  sheetpeng:[(x,a)=>{const w=R(260,300);a.Sh(x,w);for(let i=0;i<3;i++)a.Pg(x+60+i*70,i,'hop');a.P(x+w/2,FLOOR-55)},['icesheet','penguin']],
+  walrusorca:[(x,a)=>{a.Fl(x-20,150);a.L.push({type:'walrus',x,w:115,ph:R(0,6),rr:0});a.Or(x+R(150,210),R(SURF+130,SURF+180));a.P(x+60,SURF-150)},['walrus','orca']],
+  breakergull:[(x,a)=>{a.L.push({type:'breaker',x,w:340,vx:-18,ct:R(.3,.8)});a.G(x+R(380,440),R(SURF-110,SURF-70));a.P(x+170,FLOOR-55)},['breaker','gull']],
   bear:[(x,a)=>{a.Fl(x-25,150);a.L.push({type:'bear',x,w:100,sw:0,ph:R(0,6)});a.P(x+50,SURF+R(70,130))},['bear']],
   narwhal:[(x,a)=>{const y=R(SURF+60,FLOOR-60);a.Nw(x,y);a.P(x+40,y<SURF+170?FLOOR-55:SURF+50)},['narwhal']],
   bergpeng:[(x,a)=>{const w=R(120,150),h=R(60,90),d=R(130,170);a.Ib(x,w,h,d);a.Fl(x+w+90,110);for(let i=0;i<3;i++)a.Pg(x+w+110+i*30,i);a.P(x+w+40,FLOOR-50)},['iceberg','penguin']],
@@ -564,16 +574,16 @@ const POOL=[null,
   [['surfer',1,1],['gull',1,1],['turtle',1,.8],['arc',1,.5],['canoe',2,1],['eel',3,1],['jelly',3,.7],['dolphin',4,1],['volcano',5,1],['bombs',6,1],['shark',7,1],['breach',8,1],
    ['surfpack',9,1],['cup',9,1],['cdown',9,1],
    ['volcanogull',10,1],['canoeeel',10,1],['bombsurf',10,1],['sharkgull',10,.8],['dolphinjelly',10,.7]],
-  [['iceberg',1,1],['gull',1,1],['arc',1,.5],['penguins',2,1],['pseals',3,1],['jelly',3,.7],['bear',4,1],['orca',5,1],['narwhal',6,1],['whale',8,1],
+  [['iceberg',1,1],['gull',1,1],['arc',1,.5],['penguins',2,1],['pseals',3,1],['walrus',3,1],['jelly',3,.7],['bear',4,1],['belugas',4,1],['orca',5,1],['icesheet',5,1],['narwhal',6,1],['breaker',7,1],['whale',8,1],
    ['cup',9,1],['cdown',9,1],
-   ['bergpeng',10,1],['bearorca',10,1],['narwhalgull',10,1],['bergbear',10,1],['whalegull',10,.7]]];
+   ['bergpeng',10,1],['bearorca',10,1],['narwhalgull',10,1],['bergbear',10,1],['whalegull',10,.7],['sheetpeng',10,1],['walrusorca',11,1],['breakergull',11,1]]];
 /* après le chapitre 3 : mode sans fin, tous les obstacles mélangés */
 const ALLP=(()=>{const m=new Map();for(let c=1;c<=5;c++)for(const[k,,w]of POOL[c])if(!m.has(k))m.set(k,[k,1,w]);return[...m.values()]})();
 /* courants : seulement dans les chapitres de nuit */
 const POOLD=POOL.map(P=>P&&P.filter(e=>!['cdown','cup'].includes(e[0])));
 const curPool=()=>(NIGHT?POOL:POOLD)[st.ch];
 const need=()=>[0,7,8,9,10,11][POS[st.ch]];
-const REEF_OK=new Set(['penguins','pseals','bear','narwhal','narwhalgull','bearorca','canoe','bombs','surfpack','manta','barracuda','parasail','sealions','orca','seal','cup','heli','gull','jelly','arc','turtle','turtles','gj','jj','coral','boat','dolphin','jetski','shark','plane','jetgull','dolphinjelly','school','puffer','schooljelly','surfer','gannet','whale']);
+const REEF_OK=new Set(['walrus','penguins','pseals','bear','narwhal','narwhalgull','bearorca','canoe','bombs','surfpack','manta','barracuda','parasail','sealions','orca','seal','cup','heli','gull','jelly','arc','turtle','turtles','gj','jj','coral','boat','dolphin','jetski','shark','plane','jetgull','dolphinjelly','school','puffer','schooljelly','surfer','gannet','whale']);
 const RK=[null,['brain','fan','anemone','tubes'],['urchin','star','rocks'],['mussel','beadlet','boulder'],['brain','anemone','urchin','star'],['urchin','star','rocks']];
 function spawn(){
   const x=WV+60,v=st.lv+(POS[st.ch]-1)*3+(NIGHT?3:0),l=st.lv,L=[],pool=curPool();
@@ -621,6 +631,7 @@ function spawn(){
     H:(x,by)=>L.push({type:'heli',x,by,w:160,vx:-40,ph:R(0,6),ry:SURF-60}),
     Ib:(x,w,h,d)=>L.push({type:'iceberg',x,w,h,d,vx:-8,k:Math.floor(R(0,6)),kb:Math.floor(R(0,4)),fl:Math.random()<.5}),
     Fl:(x,w)=>L.push({type:'floe',x,w}),
+    Sh:(x,w)=>{const ic=[];for(let ix=22;ix<w-16;ix+=R(26,38))ic.push([ix,R(36,62)+Math.sin(ix/w*Math.PI)*R(20,45),R(9,13)]);L.push({type:'icesheet',x,w,ic})},
     Pg:(x,i,g)=>L.push({type:'penguin',x,y:SURF-24,w:24,st:'stand',a:0,ph:R(0,6),trig:R(110,260)+i*R(25,60),lead:i===0,b:g&&g!=='mix'?g:['dive','hop','slide','waddle'][Math.floor(R(0,4))],hp:R(.7,1.3)}),
     Nw:(x,by)=>L.push({type:'narwhal',x:x+320,by,w:150,vx:-200-Math.min(v,16)*6,fast:1,ph:R(0,6)}),
   };
@@ -707,6 +718,11 @@ function shapes(o){
   if(o.type==='heli'){const x=o.x,y=o.y;return[{r:[x-18,y-36,136,8]},{r:[x+2,y-20,86,42]},{r:[x+80,y-12,72,12]},{r:[x+19,y+10,6,Math.max(0,o.ry-y-10)]},{c:[x+22,o.ry+10,13]}]}
   if(o.type==='sub'){const x=o.x,y=o.y;return[{c:[x+22,y,21]},{r:[x+22,y-22,186,44]},{c:[x+208,y,21]},{r:[x+72,y-54,46,36]},{r:[x+95,SURF-22,10,y-52-(SURF-22)]},{r:[x+86,SURF-22,18,8]}]}
   if(o.type==='iceberg')return ibShapes(o);
+  if(o.type==='icesheet'){const y=SURF+wave(o.x+o.w/2)*.4,R=[{r:[o.x,y-14,o.w,36]}];for(const[ix,l,wd]of o.ic)R.push({r:[o.x+ix-wd*.3,y+20,wd*.6,l*.7]});return R}
+  if(o.type==='walrus'){const y=SURF+wave(o.x+50)*.6-16,a=(o.rr||0)*.55,c=Math.cos(a),sn=Math.sin(a);return[[10,-6,15],[34,0,19],[62,2,20],[90,4,15]].map(([px,py,r])=>{const dx=px-104,dy=py;return{c:[o.x+104+dx*c-dy*sn,y+dx*sn+dy*c,r]}})}
+  if(o.type==='beluga'){const c=Math.cos(o.a||0),sn=Math.sin(o.a||0);return[[10,10],[36,14],[62,11],[82,7]].map(([d,r])=>({c:[o.x+d*c,o.y+d*sn,r]}))}
+  if(o.type==='breaker'){const x=o.x,y=SURF+wave(x+170)*.4;return[{r:[x+8,y-30,330,92]},{r:[x+110,y-104,170,76]},{r:[x+150,y-150,50,48]},{r:[x+235,y-150,14,48]}]}
+  if(o.type==='ichunk')return[{c:[o.x,o.y,10]}];
   if(o.type==='floe'){const y=SURF+wave(o.x+o.w/2)*.6;return[{r:[o.x+2,y-11,o.w-4,18]}]}
   if(o.type==='pseal'){const c=Math.cos(o.a||0),sn=Math.sin(o.a||0);return[[0,10],[26,13],[48,10]].map(([d,r])=>({c:[o.x+d*c,o.y+d*sn,r]}))}
   if(o.type==='penguin')return[{c:[o.x+(o.dx||0),o.y,13]}];
@@ -804,6 +820,14 @@ function update(dt){
       o.tm-=dt;if(o.tm<=0){o.up=!o.up;o.tm=o.up?R(.8,1.3):R(.9,1.6);o.ty=o.up?SURF-2:R(SURF+70,SURF+190);if(o.up&&isPlay&&!o.snd&&o.x<WV){o.snd=1;play('seal')}}
       const d=o.ty-o.by;o.by+=Math.sign(d)*Math.min(Math.abs(d),240*dt);o.y=o.by;o.a+=((o.up&&o.y<SURF+40?.8:0)-o.a)*Math.min(1,dt*5);
     }
+    if(o.type==='walrus'){ /* le morse se redresse et montre ses défenses quand le poisson approche */
+      const near=isPlay&&!f.dead&&o.x-fx<240&&o.x-fx>-60&&f.y<SURF+80;
+      o.rr=Math.max(0,Math.min(1,(o.rr||0)+(near?dt*3:-dt*1.5)));if(near&&!o.bk){o.bk=1;play('walrus')}}
+    if(o.type==='beluga'){const py=o.y;o.y=o.by+Math.sin(st.t*2.2+o.ph)*o.amp;o.a=Math.atan2(o.y-py,Math.max(1e-3,(spd+35)*dt))*.8;if(isPlay&&o.lead&&!o.heard&&o.x<WV){o.heard=1;play('beluga')}}
+    if(o.type==='breaker'){ /* le brise-glace casse la glace et projette des blocs */
+      if(isPlay&&o.x<WV+40&&o.x>-200){o.ct-=dt;if(o.ct<=0){o.ct=R(.9,1.4);st.obs.push({type:'ichunk',x:o.x+6,y:SURF-6,vx:-R(120,200),vy:-R(300,400),sp:R(-6,6),a:0,w:20});play('crack')}}
+      if(Math.random()<dt*6)st.parts.push({k:'d',x:o.x+R(0,20),y:SURF,vx:R(-80,0),vy:R(-160,-60),life:R(.3,.6),r:R(1.5,3)})}
+    if(o.type==='ichunk'){o.vy+=900*dt;o.y+=o.vy*dt;o.a+=o.sp*dt;if(o.y>SURF+4&&o.vy>0){if(!o.spl){o.spl=1;for(let i=0;i<6;i++)st.parts.push({k:'d',x:o.x,y:SURF,vx:R(-60,60),vy:R(-200,-80),life:R(.3,.6),r:R(1.5,3)})}o.vy=Math.min(o.vy,60);if(o.y>SURF+60)o.x=-999}}
     if(o.type==='bear'){
       /* l'ours polaire donne un coup de patte quand le poisson passe près de lui, hors de l'eau */
       /* il se promène d'un bout à l'autre de la glace, se dresse quand le poisson approche, puis frappe */
@@ -888,7 +912,7 @@ function update(dt){
       if(!o.heard){o.heard=1;play('jet')}
       if(o.x<WV+20&&Math.random()<dt*45)st.parts.push({k:'d',x:o.x+R(70,82),y:SURF+wave(o.x+76)-2,vx:R(0,160),vy:R(-280,-90),life:R(.35,.6),r:R(1.5,3.5)});
     }
-    if(!o.seen&&o.x<WV-10&&!['pearl','heart','coral','reef','jetski','kelp','rock','gannet','puffer','sub','barracuda','sealion','seal','pseal','floe','penguin','bear','iceberg','narwhal','pontoon','ghostnet','current','volcano','eel','bomb','breach'].includes(o.type)){o.seen=1;if(o.type!=='diver'||o.c==='#2bb08a')if(o.type!=='dolphin'||o.lead)play({gull:'gull',boat:'horn',whale:'whale',jelly:'blub',trawler:'trawler',diver:'divers',plane:'plane',turtle:'turtle',shark:'shark',dolphin:'dolphin',school:'school',surfer:'surf',buoy:'bell',heli:'heli',manta:'manta',pirate:'pirate',parasail:'motor',orca:'orca',ferry:'ferry',canoe:'canoe'}[o.type])}
+    if(!o.seen&&o.x<WV-10&&!['pearl','heart','coral','reef','jetski','kelp','rock','gannet','puffer','sub','barracuda','sealion','seal','pseal','floe','penguin','bear','iceberg','narwhal','walrus','beluga','icesheet','ichunk','pontoon','ghostnet','current','volcano','eel','bomb','breach'].includes(o.type)){o.seen=1;if(o.type!=='diver'||o.c==='#2bb08a')if(o.type!=='dolphin'||o.lead)play({gull:'gull',boat:'horn',whale:'whale',jelly:'blub',trawler:'trawler',diver:'divers',plane:'plane',turtle:'turtle',shark:'shark',dolphin:'dolphin',school:'school',surfer:'surf',buoy:'bell',heli:'heli',manta:'manta',pirate:'pirate',parasail:'motor',orca:'orca',ferry:'ferry',canoe:'canoe',breaker:'horn'}[o.type])}
   }
   if(isPlay){
     st.speed=Math.min(NIGHT?500:440,200+(NIGHT?60:0)+(POS[st.ch]-1)*20+(st.lv-1)*10+st.lp)+ /* de nuit : plus rapide dès le niveau 1 */Math.min(140,Math.max(0,st.lv-20)*5); /* après le niveau 20 : accélération douce */
@@ -1200,6 +1224,7 @@ function beam(x,y,dx,dy,spread,a){const g=ctx.createLinearGradient(x,y,x+dx,y+dy
 function obsLights(o){
   const x=o.x,t=st.t;let y;
   switch(o.type){
+    case'breaker':y=SURF+wave(x+170)*.4;glow(x+190,y-80,90,'255,200,110',.3);ctx.fillStyle='#ffd27a';for(let i=0;i<7;i++)ctx.fillRect(x+120+i*22,y-90,14,10);for(let i=0;i<4;i++)ctx.fillRect(x+146+i*18,y-130,12,9);bulb(x+180,y-170,'255,70,70',blink(3)?1:.15);bulb(x+4,y-28,'255,70,70',.9);bulb(x+336,y-28,'90,255,120',.9);refl(x+190,'255,220,150',16);break;
     case'boat':y=SURF+wave(x+75);bulb(x+81,y-158,'255,250,220');glow(x+66,y-54,40,'255,200,110',.35);ctx.fillStyle='#ffd27a';ctx.fillRect(x+48,y-60,14,12);ctx.fillRect(x+70,y-60,14,12);bulb(x+18,y-14,'255,70,70',.9);bulb(x+140,y-14,'90,255,120',.9);refl(x+81,'255,220,150',12);break;
     case'ferry':y=SURF+wave(x+200)*.4;ctx.fillStyle='#ffd98a';for(let r=0;r<2;r++)for(let i=0;i<16;i++)if((i*7+r*3)%5)ctx.fillRect(x+82+i*18,y-98+r*24,11,8);ctx.fillStyle='#bfe8ff';ctx.fillRect(x+76,y-126,80,9);
       for(let i=0;i<14;i++)glow(x+40+i*27,y-12,7,'255,230,160',.7);
@@ -1972,6 +1997,64 @@ function drawBear(o){
   ctx.strokeStyle='#bdb6a3';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-10,-44,4,.3,1.8);ctx.stroke();
   ctx.restore();
 }
+function drawWalrus(o){
+  const y=SURF+wave(o.x+50)*.6-16,rr=o.rr||0,br=Math.sin(st.t*2+o.ph)*.03;
+  ctx.save();ctx.translate(o.x+104,y);ctx.rotate(rr*.55+br);ctx.translate(-104,0);
+  ctx.fillStyle='#6f4636';ctx.beginPath();ctx.moveTo(98,4);ctx.lineTo(124,-6);ctx.lineTo(120,6);ctx.lineTo(126,16);ctx.closePath();ctx.fill(); /* nageoires arrière */
+  ctx.fillStyle='#8a5a44';ctx.beginPath();ctx.ellipse(58,2,48,21,0,0,7);ctx.fill();
+  ctx.fillStyle='#a2715a';ctx.beginPath();ctx.ellipse(54,10,36,9,0,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(70,40,30,.35)';ctx.lineWidth=1.5;ctx.beginPath();for(const k of[42,60,78]){ctx.moveTo(k,-14);ctx.quadraticCurveTo(k-5,0,k,14)}ctx.stroke(); /* plis de peau */
+  ctx.fillStyle='#6f4636';ctx.save();ctx.translate(36,14);ctx.rotate(.5-rr*.6);ctx.beginPath();ctx.ellipse(0,6,6,12,0,0,7);ctx.fill();ctx.restore();
+  ctx.fillStyle='#8a5a44';C(16,-6,17);
+  const tl=24+rr*10; /* défenses */
+  ctx.fillStyle='#fbf6e6';ctx.strokeStyle='#b9ad8c';ctx.lineWidth=1;
+  for(const tx of[3,12]){ctx.beginPath();ctx.moveTo(tx-3,4);ctx.quadraticCurveTo(tx-4,4+tl*.6,tx+1,4+tl);ctx.quadraticCurveTo(tx+1,4+tl*.5,tx+3,4);ctx.closePath();ctx.fill();ctx.stroke()}
+  ctx.fillStyle='#c79d80';C(3,-1,8.5);C(13,0,8.5);
+  ctx.fillStyle='#5a382b';for(const[wx,wy]of[[0,-2],[4,1],[10,-1],[14,2],[17,-2]])C(wx,wy,.9);
+  ctx.fillStyle='#111';C(14,-15,2.2);ctx.fillStyle='#fff';C(13.4,-15.6,.7);
+  ctx.restore();
+}
+function drawBeluga(o){
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a||0);const tw=Math.sin(st.t*5+o.ph)*.25;
+  ctx.fillStyle='#d9e6ee';ctx.save();ctx.translate(86,0);ctx.rotate(tw);ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(10,-16,20,-14);ctx.quadraticCurveTo(12,0,20,14);ctx.quadraticCurveTo(10,16,0,0);ctx.fill();ctx.restore();
+  const g=ctx.createLinearGradient(0,-16,0,16);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#cfdde7');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(4,6);ctx.bezierCurveTo(-6,-6,4,-19,22,-17);ctx.bezierCurveTo(50,-17,76,-10,90,-2);ctx.quadraticCurveTo(92,2,88,5);ctx.bezierCurveTo(70,13,40,16,20,15);ctx.quadraticCurveTo(6,14,4,6);ctx.fill();
+  ctx.strokeStyle='rgba(120,150,170,.5)';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle='#e4edf3';ctx.beginPath();ctx.ellipse(40,12,8,3.5,.5,0,7);ctx.fill(); /* nageoire */
+  ctx.strokeStyle='#8aa3b5';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(2,5);ctx.quadraticCurveTo(10,10,18,6);ctx.stroke(); /* sourire */
+  ctx.fillStyle='#253545';C(17,-4,2);
+  ctx.restore();
+}
+function drawSheet(o){
+  const x=o.x,w=o.w,y=SURF+wave(x+w/2)*.4;
+  ctx.fillStyle='rgba(150,200,228,.45)';ctx.fillRect(x+4,y+18,w-8,8);
+  for(const[ix,l,wd]of o.ic){const g=ctx.createLinearGradient(0,y+20,0,y+20+l);g.addColorStop(0,'#e8f6fd');g.addColorStop(1,'#8fc8e6');ctx.fillStyle=g;ctx.strokeStyle='#3f7fae';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(x+ix-wd/2,y+19);ctx.lineTo(x+ix+wd/2,y+19);ctx.lineTo(x+ix+1,y+20+l);ctx.closePath();ctx.fill();ctx.stroke()}
+  ctx.fillStyle='#7fc4e0';ctx.strokeStyle='#3f7fae';ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(x,y-2);ctx.lineTo(x+w,y-2);ctx.lineTo(x+w-6,y+21);ctx.lineTo(x+6,y+21);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(x+4,y-13);ctx.lineTo(x+w*.3,y-15);ctx.lineTo(x+w*.6,y-13);ctx.lineTo(x+w-5,y-14);ctx.lineTo(x+w+2,y-1);ctx.lineTo(x-2,y-1);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='rgba(63,127,174,.3)';ctx.lineWidth=1.2;ctx.beginPath();for(const k of[.2,.45,.75]){ctx.moveTo(x+w*k,y-12);ctx.lineTo(x+w*k+6,y-4)}ctx.stroke();
+}
+function drawBreaker(o){
+  const x=o.x,y=SURF+wave(x+170)*.4;
+  ctx.fillStyle='rgba(205,210,215,.6)';for(let k=0;k<3;k++)C(x+252+k*20+Math.sin(st.t+k)*4,y-162-k*13,8+k*4); /* fumée */
+  ctx.fillStyle='#f2c230';ctx.fillRect(x+235,y-150,16,40);ctx.fillStyle='#22252b';ctx.fillRect(x+235,y-154,16,7); /* cheminée */
+  ctx.fillStyle='#f4f6f8';ctx.fillRect(x+110,y-104,170,76);ctx.fillRect(x+140,y-138,80,36);
+  ctx.fillStyle='#22313f';for(let i=0;i<7;i++)ctx.fillRect(x+120+i*22,y-90,14,10);for(let i=0;i<4;i++)ctx.fillRect(x+146+i*18,y-130,12,9);
+  ctx.strokeStyle='#59606e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+180,y-138);ctx.lineTo(x+180,y-168);ctx.stroke(); /* mât */
+  ctx.save();ctx.translate(x+180,y-170);ctx.rotate(-.5);ctx.fillStyle='#e9eef2';ctx.beginPath();ctx.ellipse(0,0,9,4,0,0,Math.PI);ctx.fill();ctx.restore();
+  ctx.fillStyle='#8f1f1a';ctx.beginPath();ctx.moveTo(x+18,y+8);ctx.lineTo(x+336,y+8);ctx.lineTo(x+330,y+48);ctx.lineTo(x+300,y+62);ctx.lineTo(x+70,y+62);ctx.closePath();ctx.fill(); /* coque sous l'eau */
+  ctx.fillStyle='#d2372d';ctx.beginPath();ctx.moveTo(x,y-30);ctx.lineTo(x+340,y-30);ctx.lineTo(x+336,y+8);ctx.lineTo(x+18,y+8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffffff';ctx.fillRect(x+2,y-30,338,6);ctx.font='700 15px Fredoka,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('EXPÉDITION POLAIRE',x+190,y-8);
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x+40,y-20);ctx.lineTo(x+48,y-6);ctx.lineTo(x+32,y-6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffffff';ctx.strokeStyle='#3f7fae';ctx.lineWidth=1.5; /* glace brisée devant l'étrave */
+  for(const[cx,cw,ch]of[[-30,22,7],[-12,16,6],[-48,14,5],[4,12,5]]){ctx.beginPath();ctx.moveTo(x+cx,y-ch);ctx.lineTo(x+cx+cw,y-ch-2);ctx.lineTo(x+cx+cw+3,y+2);ctx.lineTo(x+cx-2,y+2);ctx.closePath();ctx.fill();ctx.stroke()}
+}
+function drawChunk(o){
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);ctx.fillStyle='#ffffff';ctx.strokeStyle='#3f7fae';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(-10,-6);ctx.lineTo(2,-11);ctx.lineTo(11,-3);ctx.lineTo(8,8);ctx.lineTo(-6,10);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#cfe3f2';ctx.beginPath();ctx.moveTo(2,-11);ctx.lineTo(11,-3);ctx.lineTo(8,8);ctx.lineTo(3,0);ctx.closePath();ctx.fill();ctx.restore();
+}
 function drawNarwhal(o){
   ctx.save();ctx.translate(o.x,o.y);const tw=Math.sin(st.t*9+o.ph)*5;
   ctx.strokeStyle='#efe8d4';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(22,-3);ctx.lineTo(-52,-8);ctx.stroke();
@@ -2101,7 +2184,7 @@ function draw(){
   ctx.save();ctx.translate(0,SURF*(1-st.z));ctx.scale(st.z,st.z); /* dézoom centré sur la surface : l'horizon reste à mi-hauteur */
   drawSky();if(NIGHT){nightSky();nightLights()}drawSea();if(NIGHT){nightSea();lightRefl();if(st.ch===5)plankton()}if(st.ch===5)drawSnow();else if(st.ch===3||st.storm)drawRain();
   ctx.save();ctx.setTransform(S*dpr,0,0,S*dpr,0,0);drawBanner();ctx.restore();
-  const DRW=({school:drawSchool,puffer:drawPuffer,kelp:drawKelp,surfer:drawSurfer,rock:drawRock,buoy:drawBuoy,gannet:drawGannet,sub:drawSub,heli:drawHeli,manta:drawManta,canoe:drawCanoe,eel:drawEel,volcano:drawVolcano,bomb:drawBomb,breach:drawBreach,barracuda:drawBarracuda,pirate:drawPirate,parasail:drawParasail,pontoon:drawPontoon,sealion:drawSealion,orca:drawOrca,ferry:drawFerry,seal:drawSeal,ghostnet:drawGhostnet,current:drawCurrent,boat:drawBoat,gull:drawGull,jelly:drawJelly,coral:drawCoral,pearl:drawPearl,heart:drawHeart,whale:drawWhale,jetski:drawJetski,trawler:drawTrawler,diver:drawDiver,turtle:drawTurtle,reef:drawReef,shark:drawShark,dolphin:drawDolphin,plane:drawPlane,iceberg:drawIceberg,floe:drawFloe,pseal:drawPseal,penguin:drawPenguin,bear:drawBear,narwhal:drawNarwhal});
+  const DRW=({school:drawSchool,puffer:drawPuffer,kelp:drawKelp,surfer:drawSurfer,rock:drawRock,buoy:drawBuoy,gannet:drawGannet,sub:drawSub,heli:drawHeli,manta:drawManta,canoe:drawCanoe,eel:drawEel,volcano:drawVolcano,bomb:drawBomb,breach:drawBreach,barracuda:drawBarracuda,pirate:drawPirate,parasail:drawParasail,pontoon:drawPontoon,sealion:drawSealion,orca:drawOrca,ferry:drawFerry,seal:drawSeal,ghostnet:drawGhostnet,current:drawCurrent,boat:drawBoat,gull:drawGull,jelly:drawJelly,coral:drawCoral,pearl:drawPearl,heart:drawHeart,whale:drawWhale,jetski:drawJetski,trawler:drawTrawler,diver:drawDiver,turtle:drawTurtle,reef:drawReef,shark:drawShark,dolphin:drawDolphin,plane:drawPlane,iceberg:drawIceberg,floe:drawFloe,pseal:drawPseal,penguin:drawPenguin,bear:drawBear,narwhal:drawNarwhal,walrus:drawWalrus,beluga:drawBeluga,icesheet:drawSheet,breaker:drawBreaker,ichunk:drawChunk});
   if(NIGHT)drawObsNight(DRW);else for(const o of st.obs)DRW[o.type](o);
   drawFish();drawStamina();drawCold();drawParts();drawSurface();drawSeabed();if(st.ch===5)iceFog();
   if(st.storm){const e=st.t-st.storm;for(const lt of[.1,3.4,6.8,9.9,13.2,16.1]){if(lt>(st.stormD||7)-1)break;const d=e-lt;if(d>0&&d<.3){ctx.fillStyle=`rgba(255,255,255,${.6*(1-d/.3)})`;ctx.fillRect(0,TOP,WV,VH-TOP)}}}
