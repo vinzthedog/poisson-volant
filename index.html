@@ -613,8 +613,8 @@ function spawn(){
       const cs=[['#ffd23f','#1d2633'],['#5fd0ff','#1b5fa8'],['#ff9a5a','#fff4e0']][Math.floor(R(0,3))];L.push({type:'school',x,by,w:100,vx:-40,ph:R(0,6),f,c1:cs[0],c2:cs[1]})},
     Pf:(x,by)=>L.push({type:'puffer',x,by,w:40,r:14,vx:-25,ph:R(0,6)}),
     Kp:(x,h)=>L.push({type:'kelp',x,w:60,h,ph:R(0,6)}),
-    Su:x=>L.push(Math.random()<.4?{type:'paddle',x,w:100,vx:-30-Math.min(v,14)*2,ph:R(0,6),c:['#ff5c8a','#ffd23f','#4fc3f7','#7ed957'][Math.floor(R(0,4))]} /* parfois un paddle à la place du surfeur */
-      :{type:'surfer',x,w:85,vx:-70-Math.min(v,14)*4,ph:R(0,6),c:['#ff5c8a','#ffd23f','#4fc3f7','#7ed957'][Math.floor(R(0,4))]}),
+    Su:x=>L.push(Math.random()<.4?{type:'paddle',x,w:100,vx:-30-Math.min(v,14)*2,ph:R(0,6),c:['#ff5c8a','#ffd23f','#ff9f1c','#7ed957'][Math.floor(R(0,4))]} /* parfois un paddle à la place du surfeur */
+      :{type:'surfer',x,w:85,vx:-70-Math.min(v,14)*4,ph:R(0,6),c:['#ff5c8a','#ffd23f','#ff9f1c','#7ed957'][Math.floor(R(0,4))]}),
     Rk:(x,h)=>{const w=R(90,130),n=7,pts=[[0,FLOOR-h*.35]];for(let i=1;i<n;i++)pts.push([w*i/n,FLOOR-h*(.55+.45*Math.sin(Math.PI*i/n))*R(.92,1)]);pts.push([w,FLOOR-h*.3]);
       L.push({type:'rock',x,w,h,pts,sp:[0,1,2,3,4,5].map(()=>[R(.15,.85),R(.08,.6),R(2,4.5)])})},
     By:x=>L.push({type:'buoy',x,w:30,ph:R(0,6)}),
