@@ -642,7 +642,7 @@ function spawn(){
   for(const o of L){o.y=o.by??o.y}
   st.obs.push(...L);const m=L.filter(o=>!['pearl','heart','current'].includes(o.type));if(m.length)st.groups.push({m});
   const right=Math.max(...L.filter(o=>!o.fast).map(o=>o.x+(o.w||30)))-x;
-  st.next=st.dist+right+Math.max(170-Math.min(30,Math.max(0,l-20)*1.5),330-(v-1)*13)+R(0,50); /* après 20 : un peu plus serré */
+  st.next=st.dist+right+Math.max(170-Math.min(30,Math.max(0,l-20)*1.5),330-(v-1)*13)+R(0,50)+(st.ch===5?95:0); /* après 20 : un peu plus serré ; Banquise : obstacles gros, on les écarte */
 }
 function intro(){if(st.lv===1&&st.ch===1)return;const nw=st.lv<=NL&&curPool().find(e=>e[1]===st.lv);if(nw){st.force=nw[0];st.boost=3}}
 function nextLevel(){
