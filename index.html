@@ -540,8 +540,8 @@ const PAT={
   buoygull:[(x,a)=>{a.By(x+20);a.G(x+R(200,280),R(60,110));a.P(x+20,SURF-150)},['buoy','gull']],
   /* Banquise */
   iceberg:[(x,a)=>{const w=R(130,175),h=R(70,115),d=R(150,215+Math.min(20,a.v));a.Ib(x,w,h,d);a.P(x+w/2,Math.random()<.5?SURF-h-60:Math.min(FLOOR-40,SURF+d+50))},['iceberg']],
-  penguins:[(x,a)=>{const n=3+(a.v>=14);a.Fl(x-10,40+n*34);for(let i=0;i<n;i++)a.Pg(x+18+i*34,i);a.P(x+R(120,190),SURF-R(120,160))},['penguin']],
-  pseals:[(x,a)=>{a.Fl(x,130);const n=2+(Math.random()<.5);for(let i=0;i<n;i++)a.L.push({type:'pseal',x:x+24+i*38,y:SURF-20,w:60,st:'rest',a:0,ph:R(0,6),trig:R(120,320),ty:R(SURF+35,SURF+95),lead:i===0});a.P(x+R(150,220),R(110,SURF-80))},['pseal']],
+  penguins:[(x,a)=>{const n=3+(a.v>=14),g=['mix','mix','dive','hop','slide'][Math.floor(R(0,5))];a.Fl(x-10,40+n*34);for(let i=0;i<n;i++)a.Pg(x+18+i*34,i,g);a.P(x+R(120,190),SURF-R(120,160))},['penguin']],
+  pseals:[(x,a)=>{a.Fl(x,130);const n=2+(Math.random()<.5);for(let i=0;i<n;i++)a.L.push({type:'pseal',x:x+24+i*38,y:SURF-20,w:60,st:'rest',a:0,ph:R(0,6),trig:R(90,340),ty:R(SURF+35,SURF+95),lead:i===0,b:['dive','leap','stay','bob'][Math.floor(R(0,4))]});a.P(x+R(150,220),R(110,SURF-80))},['pseal']],
   bear:[(x,a)=>{a.Fl(x-25,150);a.L.push({type:'bear',x,w:100,sw:0,ph:R(0,6)});a.P(x+50,SURF+R(70,130))},['bear']],
   narwhal:[(x,a)=>{const y=R(SURF+60,FLOOR-60);a.Nw(x,y);a.P(x+40,y<SURF+170?FLOOR-55:SURF+50)},['narwhal']],
   bergpeng:[(x,a)=>{const w=R(120,150),h=R(60,90),d=R(130,170);a.Ib(x,w,h,d);a.Fl(x+w+90,110);for(let i=0;i<3;i++)a.Pg(x+w+110+i*30,i);a.P(x+w+40,FLOOR-50)},['iceberg','penguin']],
@@ -621,7 +621,7 @@ function spawn(){
     H:(x,by)=>L.push({type:'heli',x,by,w:160,vx:-40,ph:R(0,6),ry:SURF-60}),
     Ib:(x,w,h,d)=>L.push({type:'iceberg',x,w,h,d,vx:-8,k:Math.floor(R(0,6)),kb:Math.floor(R(0,4)),fl:Math.random()<.5}),
     Fl:(x,w)=>L.push({type:'floe',x,w}),
-    Pg:(x,i)=>L.push({type:'penguin',x,y:SURF-24,w:24,st:'stand',a:0,ph:R(0,6),trig:R(150,230)+i*40,lead:i===0}),
+    Pg:(x,i,g)=>L.push({type:'penguin',x,y:SURF-24,w:24,st:'stand',a:0,ph:R(0,6),trig:R(110,260)+i*R(25,60),lead:i===0,b:g&&g!=='mix'?g:['dive','hop','slide','waddle'][Math.floor(R(0,4))],hp:R(.7,1.3)}),
     Nw:(x,by)=>L.push({type:'narwhal',x:x+320,by,w:150,vx:-200-Math.min(v,16)*6,fast:1,ph:R(0,6)}),
   };
   let key=st.force;st.force=null;
@@ -709,7 +709,7 @@ function shapes(o){
   if(o.type==='iceberg')return ibShapes(o);
   if(o.type==='floe'){const y=SURF+wave(o.x+o.w/2)*.6;return[{r:[o.x+2,y-11,o.w-4,18]}]}
   if(o.type==='pseal'){const c=Math.cos(o.a||0),sn=Math.sin(o.a||0);return[[0,10],[26,13],[48,10]].map(([d,r])=>({c:[o.x+d*c,o.y+d*sn,r]}))}
-  if(o.type==='penguin')return[{c:[o.x,o.y,13]}];
+  if(o.type==='penguin')return[{c:[o.x+(o.dx||0),o.y,13]}];
   if(o.type==='bear'){const x=o.x+(o.bx||0),y=SURF+wave(o.x+40)*.6-9,sw=o.sw||0,L=[{r:[x+10,y-62-(o.rr||0)*10,78,62]},{c:[o.dir>0?x+92:x+4,y-52-(o.rr||0)*16,16]}];if(sw>.15){const an=-sw*1.9,len=34*(1+sw*.25);L.push({c:[x+12-Math.sin(an)*len*-1,y-34+Math.cos(an)*len,14]})}return L}
   if(o.type==='narwhal')return[{r:[o.x-52,o.y-11,74,8]},{c:[o.x+40,o.y,15]},{c:[o.x+75,o.y,17]},{c:[o.x+110,o.y,12]}];
   return[];
@@ -816,7 +816,14 @@ function update(dt){
     }
     if(o.type==='penguin'){
       /* les manchots plongent l'un après l'autre, comme des flèches */
-      if(o.st==='stand'){o.y=SURF+wave(o.x)*.6-24;o.a=0;if(isPlay&&o.x<fx+o.trig){o.st='dive';o.vy=-170;o.vx=-90;if(o.lead)play('splashIn',false)}}
+      /* chacun son caractère : plongeur, sauteur, glisseur sur le ventre ou promeneur */
+      const gy=SURF+wave(o.x)*.6-24,trg=isPlay&&o.x<fx+o.trig;
+      if(o.st==='stand'){o.a=0;o.y=gy;o.dx=o.dx||0;
+        if(o.b==='hop'){o.hv=(o.hv||0)+1500*dt;o.hy=Math.min(0,(o.hy||0)+o.hv*dt);if(o.hy===0)o.hv=-(trg?R(380,470):R(120,190))*o.hp;o.y=gy+o.hy;o.a=Math.sin(st.t*9+o.ph)*.08}
+        else if(o.b==='waddle'){const m=Math.sin(st.t*1.3+o.ph);o.dx=m*16;o.fr=Math.cos(st.t*1.3+o.ph)>0;o.a=Math.sin(st.t*10+o.ph)*.14;if(trg&&o.x<fx+o.trig*.55){o.st='dive';o.vy=-150;o.vx=-80;o.x+=o.dx;o.dx=0;o.fr=false}}
+        else if(o.b==='slide'){if(trg){o.st='slide';o.sT=0;o.vx=-170;o.fr=false}else o.a=Math.sin(st.t*3+o.ph)*.06}
+        else if(trg){o.st='dive';o.vy=-170;o.vx=-90;if(o.lead)play('splashIn',false)}}
+      else if(o.st==='slide'){o.sT+=dt;o.y=gy+12;o.a=-Math.PI/2+.12;if(o.sT>.55){o.st='dive';o.vy=-60;o.vx=-140;o.x+=o.dx||0;o.dx=0}}
       else{
         if(o.y<SURF+wave(o.x))o.vy+=1500*dt;
         else{if(!o.spl){o.spl=1;for(let i=0;i<8;i++)st.parts.push({k:'d',x:o.x+R(-10,10),y:SURF,vx:R(-100,60),vy:R(-240,-90),life:R(.4,.7),r:R(1.5,3)})}
@@ -827,10 +834,12 @@ function update(dt){
     if(o.type==='narwhal'){o.y=o.by+Math.sin(st.t*3+o.ph)*4;if(isPlay&&!o.heard&&o.x<WV+120){o.heard=1;play('barracuda')}}
     if(o.type==='sealion'||o.type==='pseal'){
       /* les otaries se reposent sur le ponton et plongent quand on approche */
-      if(o.st==='rest'){o.y=SURF+wave(o.x+20)-20;o.a=0;if(isPlay&&o.x<fx+o.trig){o.st='dive';o.vy=-200;o.vx=-110;if(o.lead)play(o.type==='pseal'?'seal':'sealion')}}
+      if(o.st==='rest'){o.y=SURF+wave(o.x+20)-20;o.a=0;const trg=isPlay&&o.x<fx+o.trig;
+        if(o.b==='stay'){o.hl=Math.max(0,Math.sin(st.t*2.2+o.ph))*.3;if(trg&&!o.bk){o.bk=1;play('seal')}} /* le paresseux reste sur la glace et lève la tête */
+        else if(trg){o.st='dive';o.vy=o.b==='leap'?-430:-200;o.vx=o.b==='leap'?-190:-110;if(o.b==='bob')o.ty=SURF+38;if(o.lead||o.b==='leap')play(o.type==='pseal'?'seal':'sealion')}}
       else{
         if(o.y<SURF+wave(o.x))o.vy+=1400*dt;
-        else{if(!o.spl){o.spl=1;for(let i=0;i<8;i++)st.parts.push({k:'d',x:o.x+R(-10,20),y:SURF,vx:R(-100,60),vy:R(-260,-100),life:R(.4,.7),r:R(1.5,3.5)});if(isPlay&&o.lead)play('splashIn',false)}o.vy+=((o.ty-o.y)*4-o.vy*4.5)*dt}
+        else{if(!o.spl){o.spl=1;for(let i=0;i<8;i++)st.parts.push({k:'d',x:o.x+R(-10,20),y:SURF,vx:R(-100,60),vy:R(-260,-100),life:R(.4,.7),r:R(1.5,3.5)});if(isPlay&&o.lead)play('splashIn',false)}if(o.b==='bob')o.ty=SURF+40+Math.sin(st.t*3.2+o.ph)*30;o.vy+=((o.ty-o.y)*4-o.vy*4.5)*dt}
         o.y+=o.vy*dt;o.a=-Math.atan2(o.vy,260)*.8;
       }
     }
@@ -1928,7 +1937,7 @@ function drawFloe(o){const x=o.x,w=o.w,y=SURF+wave(x+w/2)*.6;
   ctx.fillStyle='#ffffff';ctx.strokeStyle='#3f7fae';ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x+6,y-10);ctx.lineTo(x+w*.4,y-12);ctx.lineTo(x+w-8,y-10);ctx.lineTo(x+w,y);ctx.lineTo(x,y);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.strokeStyle='rgba(63,127,174,.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+w*.25,y-9);ctx.lineTo(x+w*.32,y-3);ctx.moveTo(x+w*.7,y-9);ctx.lineTo(x+w*.62,y-4);ctx.stroke()}
 function drawPseal(o){
-  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a||0);
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a||0);if(o.hl){ctx.translate(58,6);ctx.rotate(o.hl);ctx.translate(-58,-6)}
   ctx.fillStyle='#6b7178';ctx.beginPath();ctx.moveTo(48,2);ctx.lineTo(64,-6);ctx.lineTo(62,3);ctx.lineTo(64,12);ctx.closePath();ctx.fill();
   ctx.fillStyle='#8d949b';ctx.beginPath();ctx.ellipse(26,2,27,11,0,0,7);ctx.fill();
   ctx.fillStyle='#c3c8cd';ctx.beginPath();ctx.ellipse(24,8,18,4.5,0,0,7);ctx.fill();
@@ -1938,7 +1947,7 @@ function drawPseal(o){
   ctx.restore();
 }
 function drawPenguin(o){
-  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a||0);const fl=o.st==='stand'?Math.sin(st.t*3+o.ph)*.15:Math.sin(st.t*14)*.5;
+  ctx.save();ctx.translate(o.x+(o.dx||0),o.y);if(o.fr)ctx.scale(-1,1);ctx.rotate(o.a||0);const fl=o.st==='stand'?Math.sin(st.t*3+o.ph)*.15:Math.sin(st.t*14)*.5;
   if(o.st==='stand'){ctx.fillStyle='#ff9f1c';ctx.beginPath();ctx.ellipse(-4,15,4,2,0,0,7);ctx.ellipse(4,15,4,2,0,0,7);ctx.fill()}
   ctx.fillStyle='#1c2230';ctx.beginPath();ctx.ellipse(0,0,11,16,0,0,7);ctx.fill();
   ctx.save();ctx.translate(8,-1);ctx.rotate(.3+fl);ctx.beginPath();ctx.ellipse(0,6,3,9,0,0,7);ctx.fill();ctx.restore();
