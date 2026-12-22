@@ -619,7 +619,7 @@ function spawn(){
     Gh:(x,by)=>L.push({type:'ghostnet',x,by,w:150,h:90,vx:-15,ph:R(0,6)}),
     Cu:(x,dir)=>L.push({type:'current',x,w:250,dir}),
     H:(x,by)=>L.push({type:'heli',x,by,w:160,vx:-40,ph:R(0,6),ry:SURF-60}),
-    Ib:(x,w,h,d)=>L.push({type:'iceberg',x,w,h,d,vx:-8}),
+    Ib:(x,w,h,d)=>L.push({type:'iceberg',x,w,h,d,vx:-8,k:Math.floor(R(0,6)),kb:Math.floor(R(0,4)),fl:Math.random()<.5}),
     Fl:(x,w)=>L.push({type:'floe',x,w}),
     Pg:(x,i)=>L.push({type:'penguin',x,y:SURF-24,w:24,st:'stand',a:0,ph:R(0,6),trig:R(150,230)+i*40,lead:i===0}),
     Nw:(x,by)=>L.push({type:'narwhal',x:x+320,by,w:150,vx:-200-Math.min(v,16)*6,fast:1,ph:R(0,6)}),
@@ -706,7 +706,7 @@ function shapes(o){
   if(o.type==='ghostnet')return[{r:[o.x+10,o.y-o.h/2+8,o.w-20,o.h-16]}];
   if(o.type==='heli'){const x=o.x,y=o.y;return[{r:[x-18,y-36,136,8]},{r:[x+2,y-20,86,42]},{r:[x+80,y-12,72,12]},{r:[x+19,y+10,6,Math.max(0,o.ry-y-10)]},{c:[x+22,o.ry+10,13]}]}
   if(o.type==='sub'){const x=o.x,y=o.y;return[{c:[x+22,y,21]},{r:[x+22,y-22,186,44]},{c:[x+208,y,21]},{r:[x+72,y-54,46,36]},{r:[x+95,SURF-22,10,y-52-(SURF-22)]},{r:[x+86,SURF-22,18,8]}]}
-  if(o.type==='iceberg'){const x=o.x,w=o.w,h=o.h,d=o.d,S=SURF;return[{r:[x+w*.08,S-h*.45,w*.84,h*.45+2]},{r:[x+w*.3,S-h*.92,w*.36,h*.5]},{r:[x-10,S,w+20,d*.42]},{r:[x+w*.1,S,w*.8,d*.78]},{r:[x+w*.32,S,w*.3,d]}]}
+  if(o.type==='iceberg')return ibShapes(o);
   if(o.type==='floe'){const y=SURF+wave(o.x+o.w/2)*.6;return[{r:[o.x+2,y-11,o.w-4,18]}]}
   if(o.type==='pseal'){const c=Math.cos(o.a||0),sn=Math.sin(o.a||0);return[[0,10],[26,13],[48,10]].map(([d,r])=>({c:[o.x+d*c,o.y+d*sn,r]}))}
   if(o.type==='penguin')return[{c:[o.x,o.y,13]}];
@@ -1893,13 +1893,34 @@ function iceSeabed(T){
   for(let i=0;i<4;i++){const x=m(i*263+150-st.scroll*.55,WV+120)-60;ctx.strokeStyle='#5a3f78';ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<12;k++){const a=Math.PI+k*Math.PI/11;ctx.moveTo(x,FLOOR-2);ctx.lineTo(x+Math.cos(a)*13,FLOOR-2+Math.sin(a)*13)}ctx.stroke();ctx.fillStyle='#6d4c91';ctx.beginPath();ctx.arc(x,FLOOR,7,Math.PI,0);ctx.fill()}
 }
 /* obstacles de la banquise */
+/* formes d'icebergs : profil émergé (x, hauteur) et profil immergé (x, profondeur), en fractions de w, h et d */
+const IBT=[[[0,0],[.12,.45],[.3,.7],[.45,1],[.6,.8],[.78,.92],[.9,.4],[1,0]], /* pics */
+  [[0,0],[.04,.5],[.1,.6],[.3,.62],[.55,.6],[.8,.63],[.95,.52],[1,0]], /* tabulaire, plat */
+  [[0,0],[.2,.28],[.36,.5],[.48,1],[.58,.62],[.78,.34],[1,0]], /* aiguille */
+  [[0,0],[.08,.6],[.22,.98],[.36,.62],[.5,.3],[.64,.58],[.8,.86],[.92,.55],[1,0]], /* deux sommets */
+  [[0,0],[.06,.35],[.15,.6],[.3,.76],[.5,.82],[.7,.76],[.85,.6],[.94,.35],[1,0]], /* dôme */
+  [[0,0],[.06,.3],[.55,1],[.72,.94],[.88,.5],[1,0]]]; /* incliné */
+const IBB=[[[-.08,0],[-.12,.35],[.1,.6],[.3,.9],[.55,1],[.85,.8],[1.12,.45],[1.08,0]],
+  [[-.08,0],[-.14,.4],[.04,.75],[.35,.96],[.7,1],[1,.85],[1.16,.5],[1.08,0]],
+  [[-.05,0],[-.1,.3],[.18,.72],[.4,1],[.7,.76],[.96,.4],[1.05,0]],
+  [[-.06,0],[-.1,.45],[.15,.55],[.25,.95],[.45,.7],[.62,1],[.9,.6],[1.1,.3],[1.06,0]]];
+function ibPts(o){if(!o.pt){const t=IBT[o.k%IBT.length],b=IBB[o.kb%IBB.length],fl=o.fl?(p=>[1-p[0],p[1]]):(p=>p);
+  o.pt=o.fl?{t:t.map(fl).reverse(),b:b.map(fl).reverse()}:{t,b}}return o.pt}
+function ibAt(L,fx){for(let i=1;i<L.length;i++)if(fx<=L[i][0]){const a=L[i-1],c=L[i],u=c[0]>a[0]?(fx-a[0])/(c[0]-a[0]):0;return a[1]+(c[1]-a[1])*u}return 0}
+function ibShapes(o){const P=ibPts(o),x=o.x,w=o.w,R=[],n=8;
+  for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n,hh=Math.min(ibAt(P.t,f0+.02),ibAt(P.t,(f0+f1)/2),ibAt(P.t,f1-.02))*o.h*.94;if(hh>4)R.push({r:[x+w*f0,SURF-hh,w/n,hh+2]})}
+  const b0=P.b[0][0],b1=P.b[P.b.length-1][0];
+  for(let i=0;i<n;i++){const f0=b0+(b1-b0)*i/n,f1=b0+(b1-b0)*(i+1)/n,dd=Math.min(ibAt(P.b,f0+.02),ibAt(P.b,(f0+f1)/2),ibAt(P.b,f1-.02))*o.d*.94;if(dd>4)R.push({r:[x+w*f0,SURF,w*(f1-f0),dd]})}
+  return R}
 function drawIceberg(o){
-  const x=o.x,w=o.w,h=o.h,d=o.d,S=SURF;
-  ctx.fillStyle='rgba(170,215,240,.75)';ctx.beginPath();ctx.moveTo(x-10,S);ctx.lineTo(x+w+10,S);ctx.lineTo(x+w+14,S+d*.45);ctx.lineTo(x+w*.85,S+d*.8);ctx.lineTo(x+w*.55,S+d);ctx.lineTo(x+w*.3,S+d*.9);ctx.lineTo(x+w*.1,S+d*.6);ctx.lineTo(x-14,S+d*.35);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(120,180,215,.5)';ctx.beginPath();ctx.moveTo(x+w*.5,S);ctx.lineTo(x+w+10,S);ctx.lineTo(x+w+14,S+d*.45);ctx.lineTo(x+w*.85,S+d*.8);ctx.lineTo(x+w*.55,S+d);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(x,S+3);ctx.lineTo(x+w*.12,S-h*.45);ctx.lineTo(x+w*.3,S-h*.7);ctx.lineTo(x+w*.45,S-h);ctx.lineTo(x+w*.6,S-h*.8);ctx.lineTo(x+w*.78,S-h*.92);ctx.lineTo(x+w*.9,S-h*.4);ctx.lineTo(x+w,S+3);ctx.closePath();ctx.fill();ctx.strokeStyle='#3f7fae';ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();
-  ctx.fillStyle='#cfe3f2';ctx.beginPath();ctx.moveTo(x+w*.45,S-h);ctx.lineTo(x+w*.6,S-h*.8);ctx.lineTo(x+w*.78,S-h*.92);ctx.lineTo(x+w*.9,S-h*.4);ctx.lineTo(x+w,S+3);ctx.lineTo(x+w*.55,S+3);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-8,S+1);ctx.lineTo(x+w+8,S+1);ctx.stroke();
+  const x=o.x,w=o.w,h=o.h,d=o.d,S=SURF,P=ibPts(o),X=f=>x+w*f;
+  ctx.fillStyle='rgba(170,215,240,.75)';ctx.beginPath();ctx.moveTo(X(P.b[0][0]),S);for(const[f,v]of P.b)ctx.lineTo(X(f),S+d*v);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(120,180,215,.5)';ctx.beginPath();ctx.moveTo(X(.5),S);ctx.lineTo(X(.5),S+d*ibAt(P.b,.5));for(const[f,v]of P.b)if(f>.5)ctx.lineTo(X(f),S+d*v);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(x,S+3);for(const[f,v]of P.t)ctx.lineTo(X(f),S+3-h*v);ctx.closePath();ctx.fill();ctx.strokeStyle='#3f7fae';ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();
+  let pk=0;P.t.forEach((q,i)=>{if(q[1]>P.t[pk][1])pk=i}); /* ombre à droite du plus haut sommet */
+  ctx.fillStyle='#cfe3f2';ctx.beginPath();ctx.moveTo(X(P.t[pk][0]),S-h*P.t[pk][1]);for(let i=pk+1;i<P.t.length;i++)ctx.lineTo(X(P.t[i][0]),S+3-h*P.t[i][1]);ctx.lineTo(X(Math.min(1,P.t[pk][0]+.1)),S+3);ctx.closePath();ctx.fill();
+  if(o.k%IBT.length===1){ctx.strokeStyle='rgba(63,127,174,.3)';ctx.lineWidth=1.5;ctx.beginPath();for(const v of[.2,.38])ctx.moveTo(X(.06),S-h*v),ctx.lineTo(X(.94),S-h*v);ctx.stroke()} /* strates de l'iceberg plat */
+  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X(P.b[0][0]),S+1);ctx.lineTo(X(P.b[P.b.length-1][0]),S+1);ctx.stroke();
 }
 function drawFloe(o){const x=o.x,w=o.w,y=SURF+wave(x+w/2)*.6;
   ctx.fillStyle='rgba(160,205,230,.7)';ctx.beginPath();ctx.ellipse(x+w/2,y+6,w/2,9,0,0,Math.PI);ctx.fill();
