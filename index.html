@@ -1902,7 +1902,12 @@ function drawSnow(){
   ctx.fillStyle='rgba(255,255,255,.85)';
   for(let i=0;i<n;i++){const x=m(i*53.7-st.t*wind-st.scroll*.05+Math.sin(st.t*1.3+i)*8,WV+40)-20,y=TOP+m(i*97.1+st.t*(38+i%3*16),H);C(x,y,i%4?1.6:2.4)}
 }
-function iceFog(){const k=stormK();if(!k)return;const x0=FX()+60,g=ctx.createLinearGradient(x0,0,WV,0);g.addColorStop(0,'rgba(235,243,250,0)');g.addColorStop(.35,`rgba(235,243,250,${.55*k})`);g.addColorStop(1,`rgba(235,243,250,${.8*k})`);ctx.fillStyle=g;ctx.fillRect(x0,TOP,WV-x0+20,VH-TOP)}
+function iceFog(){const k=stormK();if(!k)return; /* blizzard : voile léger partout et nappes de neige qui passent avec le vent, sans bord net */
+  ctx.fillStyle=`rgba(232,241,249,${.2*k})`;ctx.fillRect(0,TOP,WV,FLOOR-TOP);
+  for(let i=0;i<7;i++){const r=120+(i%3)*50,x=m(i*173-st.t*(140+i*25),WV+2*r)-r,y=TOP+60+m(i*211,FLOOR-TOP-120),a=(.22+.1*Math.sin(st.t*.7+i))*k;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(240,246,252,${a})`);g.addColorStop(1,'rgba(240,246,252,0)');ctx.fillStyle=g;ctx.save();ctx.translate(x,y);ctx.scale(1.8,.7);ctx.translate(-x,-y);ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore()}
+  ctx.strokeStyle=`rgba(255,255,255,${.5*k})`;ctx.lineWidth=1.4;ctx.lineCap='round';ctx.beginPath(); /* rafales */
+  for(let i=0;i<26;i++){const x=m(i*61.3-st.t*(420+i%4*60),WV+80)-40,y=TOP+m(i*89.7+st.t*30,FLOOR-TOP);ctx.moveTo(x,y);ctx.lineTo(x+22,y-4)}ctx.stroke()}
 function iceLights(t){
   /* aurores boréales */
   for(let b=0;b<3;b++){const col=['90,255,170','120,220,255','190,130,255'][b],y0=60+b*34;
@@ -2186,7 +2191,7 @@ function draw(){
   ctx.save();ctx.setTransform(S*dpr,0,0,S*dpr,0,0);drawBanner();ctx.restore();
   const DRW=({school:drawSchool,puffer:drawPuffer,kelp:drawKelp,surfer:drawSurfer,rock:drawRock,buoy:drawBuoy,gannet:drawGannet,sub:drawSub,heli:drawHeli,manta:drawManta,canoe:drawCanoe,eel:drawEel,volcano:drawVolcano,bomb:drawBomb,breach:drawBreach,barracuda:drawBarracuda,pirate:drawPirate,parasail:drawParasail,pontoon:drawPontoon,sealion:drawSealion,orca:drawOrca,ferry:drawFerry,seal:drawSeal,ghostnet:drawGhostnet,current:drawCurrent,boat:drawBoat,gull:drawGull,jelly:drawJelly,coral:drawCoral,pearl:drawPearl,heart:drawHeart,whale:drawWhale,jetski:drawJetski,trawler:drawTrawler,diver:drawDiver,turtle:drawTurtle,reef:drawReef,shark:drawShark,dolphin:drawDolphin,plane:drawPlane,iceberg:drawIceberg,floe:drawFloe,pseal:drawPseal,penguin:drawPenguin,bear:drawBear,narwhal:drawNarwhal,walrus:drawWalrus,beluga:drawBeluga,icesheet:drawSheet,breaker:drawBreaker,ichunk:drawChunk});
   if(NIGHT)drawObsNight(DRW);else for(const o of st.obs)DRW[o.type](o);
-  drawFish();drawStamina();drawCold();drawParts();drawSurface();drawSeabed();if(st.ch===5)iceFog();
+  if(st.ch===5)iceFog();drawFish();drawStamina();drawCold();drawParts();drawSurface();drawSeabed();
   if(st.storm){const e=st.t-st.storm;for(const lt of[.1,3.4,6.8,9.9,13.2,16.1]){if(lt>(st.stormD||7)-1)break;const d=e-lt;if(d>0&&d<.3){ctx.fillStyle=`rgba(255,255,255,${.6*(1-d/.3)})`;ctx.fillRect(0,TOP,WV,VH-TOP)}}}
   ctx.restore();
   let fa=st.trans&&st.trans.f?Math.min(1,(st.t-st.trans.f)/.45):0;const fe=st.t-st.fadeIn;if(fe<.7)fa=Math.max(fa,1-fe/.7);
