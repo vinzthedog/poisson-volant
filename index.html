@@ -547,7 +547,7 @@ const PAT={
   pseals:[(x,a)=>{a.Fl(x,130);const n=2+(Math.random()<.5);for(let i=0;i<n;i++)a.L.push({type:'pseal',x:x+24+i*38,y:SURF-20,w:60,st:'rest',a:0,ph:R(0,6),trig:R(90,340),ty:R(SURF+35,SURF+95),lead:i===0,b:['dive','leap','stay','bob'][Math.floor(R(0,4))]});a.P(x+R(150,220),R(110,SURF-80))},['pseal']],
   walrus:[(x,a)=>{a.Fl(x-20,150);a.L.push({type:'walrus',x,w:115,ph:R(0,6),rr:0});a.P(x+60,Math.random()<.5?SURF+R(90,150):SURF-R(130,170))},['walrus']],
   belugas:[(x,a)=>{const n=3+(a.v>=14),by=R(SURF+105,FLOOR-115),up=Math.random()<.5;for(let i=0;i<n;i++)a.L.push({type:'beluga',x:x+i*78,by,y:by,w:95,vx:-35,ph:i*.9,amp:R(26,36),lead:i===0});a.P(x+n*40,up?SURF-R(90,140):(by<SURF+170?FLOOR-45:SURF+45))},['beluga']],
-  icesheet:[(x,a)=>{a.Sh(x,R(260,340));a.P(x+150,FLOOR-55)},['icesheet']],
+  icesheet:[(x,a)=>{const w=R(270,340);a.Sh(x,w);if(Math.random()<.45)a.L[a.L.length-1].ig={ix:R(20,w-200),n:1+(Math.random()<.5),fish:Math.random()<.6,ph:R(0,6)};a.P(x+150,FLOOR-55)},['icesheet']], /* parfois un igloo et des Inuits */
   breaker:[(x,a)=>{a.L.push({type:'breaker',x,w:340,vx:-18,ct:R(.3,.8)});a.P(x+170,FLOOR-55)},['breaker']],
   sheetpeng:[(x,a)=>{const w=R(260,300);a.Sh(x,w);for(let i=0;i<3;i++)a.Pg(x+60+i*70,i,'hop');a.P(x+w/2,FLOOR-55)},['icesheet','penguin']],
   walrusorca:[(x,a)=>{a.Fl(x-20,150);a.L.push({type:'walrus',x,w:115,ph:R(0,6),rr:0});a.Or(x+R(150,210),R(SURF+130,SURF+180));a.P(x+60,SURF-150)},['walrus','orca']],
@@ -718,7 +718,7 @@ function shapes(o){
   if(o.type==='heli'){const x=o.x,y=o.y;return[{r:[x-18,y-36,136,8]},{r:[x+2,y-20,86,42]},{r:[x+80,y-12,72,12]},{r:[x+19,y+10,6,Math.max(0,o.ry-y-10)]},{c:[x+22,o.ry+10,13]}]}
   if(o.type==='sub'){const x=o.x,y=o.y;return[{c:[x+22,y,21]},{r:[x+22,y-22,186,44]},{c:[x+208,y,21]},{r:[x+72,y-54,46,36]},{r:[x+95,SURF-22,10,y-52-(SURF-22)]},{r:[x+86,SURF-22,18,8]}]}
   if(o.type==='iceberg')return ibShapes(o);
-  if(o.type==='icesheet'){const y=SURF+wave(o.x+o.w/2)*.4,R=[{r:[o.x,y-14,o.w,36]}];for(const[ix,l,wd]of o.ic)R.push({r:[o.x+ix-wd*.3,y+20,wd*.6,l*.7]});return R}
+  if(o.type==='icesheet'){const y=SURF+wave(o.x+o.w/2)*.4,R=[{r:[o.x,y-14,o.w,36]}];for(const[ix,l,wd]of o.ic)R.push({r:[o.x+ix-wd*.3,y+20,wd*.6,l*.7]});const g=o.ig;if(g){const ix=o.x+g.ix,t=y-14;R.push({r:[ix+4,t-32,60,32]});for(let i=0;i<g.n;i++)R.push({r:[ix+86+i*28,t-36,16,36]});if(g.fish)R.push({r:[ix+168,y+20,5,70]},{c:[ix+170,y+94,5]})}return R}
   if(o.type==='walrus'){const y=SURF+wave(o.x+50)*.6-16,a=(o.rr||0)*.55,c=Math.cos(a),sn=Math.sin(a);return[[10,-6,15],[34,0,19],[62,2,20],[90,4,15]].map(([px,py,r])=>{const dx=px-104,dy=py;return{c:[o.x+104+dx*c-dy*sn,y+dx*sn+dy*c,r]}})}
   if(o.type==='beluga'){const c=Math.cos(o.a||0),sn=Math.sin(o.a||0);return[[10,10],[36,14],[62,11],[82,7]].map(([d,r])=>({c:[o.x+d*c,o.y+d*sn,r]}))}
   if(o.type==='breaker'){const x=o.x,y=SURF+wave(x+170)*.4;return[{r:[x+8,y-30,330,92]},{r:[x+110,y-104,170,76]},{r:[x+150,y-150,50,48]},{r:[x+235,y-150,14,48]}]}
@@ -2039,7 +2039,32 @@ function drawSheet(o){
   ctx.beginPath();ctx.moveTo(x,y-2);ctx.lineTo(x+w,y-2);ctx.lineTo(x+w-6,y+21);ctx.lineTo(x+6,y+21);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(x+4,y-13);ctx.lineTo(x+w*.3,y-15);ctx.lineTo(x+w*.6,y-13);ctx.lineTo(x+w-5,y-14);ctx.lineTo(x+w+2,y-1);ctx.lineTo(x-2,y-1);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.strokeStyle='rgba(63,127,174,.3)';ctx.lineWidth=1.2;ctx.beginPath();for(const k of[.2,.45,.75]){ctx.moveTo(x+w*k,y-12);ctx.lineTo(x+w*k+6,y-4)}ctx.stroke();
+  if(o.ig)drawInuit(o,x,y-14);
 }
+function drawInuit(o,x0,t){ /* igloo, Inuits en parka (l'un pêche par un trou dans la glace) */
+  const g=o.ig,ix=x0+g.ix,ic=ix+34;
+  ctx.fillStyle='#f4f9fc';ctx.strokeStyle='#8fb3cc';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(ic,t,32,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();for(const yy of[-10,-20])ctx.moveTo(ic-Math.sqrt(32*32-yy*yy),t+yy),ctx.lineTo(ic+Math.sqrt(32*32-yy*yy),t+yy);
+  for(const[a0,yy0,yy1]of[[-20,0,-10],[0,0,-10],[20,0,-10],[-10,-10,-20],[10,-10,-20],[0,-20,-29]])ctx.moveTo(ic+a0,t+yy0),ctx.lineTo(ic+a0,t+yy1);ctx.stroke();
+  ctx.fillStyle='#f4f9fc';ctx.beginPath();ctx.arc(ic+30,t,13,Math.PI,0);ctx.fill();ctx.stroke(); /* tunnel d'entrée */
+  ctx.fillStyle=NIGHT?'#ffcf7a':'#2b3a4a';ctx.beginPath();ctx.arc(ic+36,t,8,Math.PI,0);ctx.fill();
+  if(NIGHT)glow(ic+36,t-4,30,'255,190,100',.5);
+  const cols=[['#d2372d','#f2c230'],['#1b6fb8','#ffffff']];
+  for(let i=0;i<g.n;i++){const px=ix+94+i*28,c=cols[i%2],wv=i===0&&!g.fish?Math.sin(st.t*7+g.ph):Math.sin(st.t*2+g.ph+i)*.2;
+    ctx.fillStyle='#4a3326';ctx.fillRect(px-6,t-8,5,8);ctx.fillRect(px+1,t-8,5,8); /* bottes */
+    ctx.fillStyle=c[0];ctx.beginPath();ctx.moveTo(px-10,t-6);ctx.lineTo(px+10,t-6);ctx.lineTo(px+7,t-26);ctx.lineTo(px-7,t-26);ctx.closePath();ctx.fill();
+    ctx.fillStyle=c[1];ctx.fillRect(px-10,t-9,20,3);
+    ctx.save();ctx.translate(px+6,t-23);ctx.rotate(i===0&&!g.fish?-2.2+wv*.5:.3+wv);ctx.fillStyle=c[0];ctx.fillRect(-2.5,0,5,13);ctx.fillStyle='#4a3326';C(0,14,3);ctx.restore(); /* bras (salut) */
+    ctx.fillStyle='#efe6d6';C(px,t-31,9);ctx.fillStyle=c[0];C(px,t-31,7.5);ctx.fillStyle='#e9b98f';C(px,t-30,5.5); /* capuche fourrée */
+    ctx.fillStyle='#2b2b2b';C(px-2,t-31,.9);C(px+2,t-31,.9);ctx.strokeStyle='#2b2b2b';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(px,t-29,2,.2,Math.PI-.2);ctx.stroke()}
+  if(g.fish){const hx=ix+170,bob=Math.sin(st.t*2.5+g.ph)*3; /* trou de pêche et ligne */
+    ctx.fillStyle='#2e6f99';ctx.beginPath();ctx.ellipse(hx,t+1,8,2.5,0,0,7);ctx.fill();
+    ctx.strokeStyle='#5a3a24';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ix+94+(g.n-1)*28+6,t-18);ctx.lineTo(hx,t-30);ctx.stroke();
+    ctx.strokeStyle='rgba(40,40,40,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx,t-30);ctx.lineTo(hx,t+108+bob);ctx.stroke();
+    ctx.strokeStyle='#59606e';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(hx+3,t+108+bob,3.5,0,Math.PI);ctx.stroke();ctx.fillStyle='#e74c3c';C(hx,t+86+bob,3)}
+}
+
 function drawBreaker(o){
   const x=o.x,y=SURF+wave(x+170)*.4;
   ctx.fillStyle='rgba(205,210,215,.6)';for(let k=0;k<3;k++)C(x+252+k*20+Math.sin(st.t+k)*4,y-162-k*13,8+k*4); /* fumée */
