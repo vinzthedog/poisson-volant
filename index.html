@@ -706,7 +706,7 @@ function shapes(o){
   if(o.type==='kelp')return[{r:[o.x+8,FLOOR-o.h+6,44,o.h]}];
   if(o.type==='paddle'){const x=o.x,y=SURF+wave(x+50);return[{r:[x,y-7,100,12]},{r:[x+40,y-76,22,72]}]}
   if(o.type==='bigwave'){const x=o.x,S=SURF;return[{c:[x+22,S-122,14]},{c:[x+44,S-150,16]},{c:[x+74,S-164,15]},{c:[x+102,S-150,12]}]}
-  if(o.type==='octopus'){const P=octoGeo(o),R=[{c:[P.bx,P.my,24]}];for(const t of P.t)for(const u of[.45,.75,1])R.push({c:[t[0]+(t[2]-t[0])*u,t[1]+(t[3]-t[1])*u,u===1?7:9]});return R}
+  if(o.type==='octopus'){const P=octoGeo(o),R=[{c:[P.bx,P.my-12,24]},{c:[P.bx,P.my+28,16]}];for(const[sx,sy,tx,ty,cx,cy]of P.t)for(const u of[.5,.85]){const a=1-u;R.push({c:[a*a*sx+2*a*u*cx+u*u*tx,a*a*sy+2*a*u*cy+u*u*ty,u>.8?6:8]})}return R}
   if(o.type==='catamaran'){const x=o.x,y=SURF+wave(x+120)*.5;return[{r:[x,y-18,240,30]},{r:[x+108,y-200,8,180]},{r:[x+114,y-186,24,60]},{r:[x+114,y-126,48,50]},{r:[x+114,y-76,76,50]},{r:[x+82,y-116,26,40]},{r:[x+54,y-76,54,50]},{r:[x+150,y-46,46,28]}]}
   if(o.type==='surfer'){const x=o.x,y=SURF+wave(x+40);return[{r:[x,y-9,82,14]},{r:[x+26,y-76,24,68]}]}
   if(o.type==='rock'){const x=o.x,w=o.w,h=o.h;return[{r:[x+w*.2,FLOOR-h+8,w*.6,h]},{r:[x+4,FLOOR-h*.55,w-8,h*.55]}]}
@@ -2046,24 +2046,28 @@ function drawBigwave(o){
   ctx.fillStyle='#ffffff';for(let i=0;i<7;i++)C(x+14+Math.sin(t*6+i)*3+i*2,S-112+i*3+Math.cos(t*5+i)*2,5-i*.4); /* écume qui retombe */
   for(let i=0;i<8;i++)C(x+20+i*12,S-2+Math.sin(t*5+i*1.7)*3,8+Math.sin(t*3+i)*2); /* mousse en bas */
 }
-function octoGeo(o){const bx=o.x+55,e=o.e||0,my=FLOOR-38-e*72,t=[];for(let i=0;i<3;i++){const sx=bx+(i-1)*14,wob=Math.sin(st.t*3+o.ph+i*1.7)*(10+e*10);t.push([sx,my+14,sx+(i-1)*26+wob,my-20-e*150+Math.abs(i-1)*30])}return{bx,my,e,t}}
+function octoGeo(o){const bx=o.x+55,e=o.e||0,my=FLOOR-46-e*44,t=[];
+  for(const i of[-1,1]){const wob=Math.sin(st.t*3+o.ph+i)*(5+e*5);t.push([bx+i*16,my+8,bx+i*(36+wob),my-8-e*58,bx+i*46,my+6])}return{bx,my,e,t}}
+function octoArm(sx,sy,cx,cy,tx,ty,w0,col,cd){ /* bras effilé avec le bout enroulé */
+  const L=[],Rr=[];for(let k=0;k<=12;k++){const u=k/12,a=1-u,x=a*a*sx+2*a*u*cx+u*u*tx,y=a*a*sy+2*a*u*cy+u*u*ty,dx=2*a*(cx-sx)+2*u*(tx-cx),dy=2*a*(cy-sy)+2*u*(ty-cy),n=Math.hypot(dx,dy)||1,w=w0*(1-u*.75);L.push([x-dy/n*w,y+dx/n*w]);Rr.push([x+dy/n*w,y-dx/n*w])}
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(L[0][0],L[0][1]);for(const q of L)ctx.lineTo(q[0],q[1]);for(let k=Rr.length-1;k>=0;k--)ctx.lineTo(Rr[k][0],Rr[k][1]);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=w0*.5;ctx.lineCap='round';ctx.beginPath();ctx.arc(tx+cd*4,ty,4,cd>0?Math.PI:0,cd>0?Math.PI*2.6:-Math.PI*1.6,cd<0);ctx.stroke();
+  ctx.fillStyle='#ffd0dc';for(const u of[.25,.42,.58,.72]){const a=1-u,x=a*a*sx+2*a*u*cx+u*u*tx,y=a*a*sy+2*a*u*cy+u*u*ty;C(x,y,w0*(1-u*.75)*.32)}}
 function drawOctopus(o){
-  const P=octoGeo(o),{bx,my,e}=P,col='#c2456b',dk='#8f2d4f';
-  ctx.lineCap='round';
-  for(let i=0;i<4;i++){const sx=bx+(i-1.5)*16,ex=bx+(i-1.5)*42,w=Math.sin(st.t*2+i)*6; /* tentacules au sol */
-    ctx.strokeStyle=col;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(sx,my+12);ctx.quadraticCurveTo(sx+(ex-sx)*.5,FLOOR-8+w,ex,FLOOR-16);ctx.stroke()}
-  for(const[sx,sy,tx,ty]of P.t){const cx=(sx+tx)/2+Math.sin(st.t*2.5+sx)*18,cy=(sy+ty)/2; /* tentacules qui montent */
-    ctx.strokeStyle=col;ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(cx,cy,tx,ty);ctx.stroke();
-    ctx.strokeStyle=dk;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(cx,cy,tx,ty);ctx.stroke();
-    ctx.fillStyle='#f3c1d0';for(const u of[.3,.5,.7,.88]){const a=1-u,qx=a*a*sx+2*a*u*cx+u*u*tx,qy=a*a*sy+2*a*u*cy+u*u*ty;C(qx+3,qy,2)}}
-  ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(bx,my-8,24,28,0,0,7);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.ellipse(bx-8,my-20,8,12,-.3,0,7);ctx.fill();
-  ctx.fillStyle='#fff';C(bx-9,my+2,6);C(bx+9,my+2,6);ctx.fillStyle='#111';C(bx-9+(e>.5?-2:0),my+3,3);C(bx+9+(e>.5?-2:0),my+3,3);
-  ctx.fillStyle='#3a3a42'; /* rochers de lave où elle se cache */
-  ctx.beginPath();ctx.ellipse(o.x+8,FLOOR-10,30,20,0,Math.PI,0);ctx.ellipse(o.x+104,FLOOR-10,32,24,0,Math.PI,0);ctx.fill();
-  ctx.fillStyle='#4b4b55';C(o.x+0,FLOOR-20,6);C(o.x+110,FLOOR-24,7);
-  if(o.inkT){const k=st.t-o.inkT;if(k<3.5){const a=.55*(1-k/3.5),r=30+k*28,ix=bx-30-k*20,iy=my-30-k*8; /* nuage d'encre */
-    const g=ctx.createRadialGradient(ix,iy,0,ix,iy,r);g.addColorStop(0,`rgba(20,14,30,${a})`);g.addColorStop(1,'rgba(20,14,30,0)');ctx.fillStyle=g;ctx.fillRect(ix-r,iy-r,2*r,2*r)}}
+  const P=octoGeo(o),{bx,my,e}=P,col='#e0607e',dk='#c24766';
+  ctx.fillStyle='#3a3a42';ctx.beginPath();ctx.ellipse(o.x+6,FLOOR-8,30,20,0,Math.PI,0);ctx.ellipse(o.x+106,FLOOR-8,32,24,0,Math.PI,0);ctx.fill(); /* rochers de lave */
+  ctx.fillStyle='#4b4b55';C(o.x-2,FLOOR-18,6);C(o.x+112,FLOOR-22,7);
+  for(let i=0;i<4;i++){const side=i<2?-1:1,k=i%2,sx=bx+side*(5+k*9),w=Math.sin(st.t*2.4+i*1.3)*4; /* petits bras sous le corps */
+    octoArm(sx,my+12,sx+side*(4+k*6),my+34+w,sx+side*(16+k*14),Math.min(FLOOR-8,my+38+k*4+w),6.5,dk,side)}
+  P.t.forEach(([sx,sy,tx,ty,cx,cy],i)=>octoArm(sx,sy,cx,cy+Math.sin(st.t*2.5+i*2)*6,tx,ty,7.5,col,i===0?-1:1)); /* deux bras qui se lèvent */
+  const g=ctx.createRadialGradient(bx-8,my-22,4,bx,my-8,32);g.addColorStop(0,'#f59ab0');g.addColorStop(1,col);ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(bx-22,my+10);ctx.bezierCurveTo(bx-30,my-20,bx-18,my-40,bx,my-40);ctx.bezierCurveTo(bx+18,my-40,bx+30,my-20,bx+22,my+10);ctx.quadraticCurveTo(bx,my+18,bx-22,my+10);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(bx-9,my-26,5,8,-.4,0,7);ctx.fill();
+  ctx.fillStyle=dk;C(bx-14,my-14,2.2);C(bx+15,my-20,1.8);C(bx+8,my-32,1.6); /* taches */
+  ctx.fillStyle='#fff';C(bx-8,my-2,6);C(bx+8,my-2,6);const lx=e>.5?-1.5:0;ctx.fillStyle='#1d1d26';C(bx-8+lx,my-1,3.2);C(bx+8+lx,my-1,3.2);ctx.fillStyle='#fff';C(bx-9+lx,my-2.5,1);C(bx+7+lx,my-2.5,1);
+  ctx.fillStyle='rgba(255,120,150,.5)';C(bx-15,my+5,3);C(bx+15,my+5,3); /* joues */
+  if(o.inkT){const k=st.t-o.inkT;if(k>=0&&k<3.5){const a=.5*(1-k/3.5),r=26+k*24,ix=bx-30-k*20,iy=my-30-k*8; /* nuage d'encre */
+    const g2=ctx.createRadialGradient(ix,iy,0,ix,iy,r);g2.addColorStop(0,`rgba(20,14,30,${a})`);g2.addColorStop(1,'rgba(20,14,30,0)');ctx.fillStyle=g2;ctx.fillRect(ix-r,iy-r,2*r,2*r)}}
 }
 let CATSAIL='A';
 function drawCatamaran(o){
