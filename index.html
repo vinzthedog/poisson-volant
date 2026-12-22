@@ -90,8 +90,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #ov.night .small,#ov.night .board .lv{color:#b8c0e8}#ov.night button.link{color:#ffd23f}#ov.night .board li:nth-child(odd){background:rgba(255,255,255,.06)}
 #ov.night .board .rk{color:#ffd23f}#ov.night .board li.me .rk{color:#1b5fa8}#ov.night .board li.me{background:#ffe27a}#ov.night .board li.me .lv{color:#7a6070}#ov.night .err{color:#ff8a7a}
 /* tutoriel écran d'accueil */
-#ov button.icn{padding:2px 10px;font-size:18px}
-#ov button.tipb{display:block;width:100%;margin:10px 0 0;min-height:40px;padding:6px 12px;font-size:15px;line-height:1.25;background:#fff6d6;color:#1b5fa8;box-shadow:0 3px 0 #e0c46a;outline:2px solid #f2a900}
+#ov button.icn{display:inline-flex;align-items:center;gap:7px;padding:2px 14px 2px 7px}
+#ov .apic{position:relative;display:inline-block;width:26px;height:26px;flex:none}#ov .apic img{width:26px;height:26px;border-radius:7px;display:block}
+#ov .apic i{position:absolute;right:-6px;bottom:-5px;box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:#2bb04a;border:2px solid #fff}#ov .apic i::before,#ov .apic i::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:2px;margin:-1px 0 0 -4px;background:#fff;border-radius:1px}#ov .apic i::after{transform:rotate(90deg)}
+#ov .acct{flex-wrap:wrap;row-gap:8px}
+#ov button.tipb{display:flex;align-items:center;justify-content:center;gap:10px}
+#ov button.tipb{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;box-sizing:border-box;width:100%;margin:10px 0 0;min-height:40px;padding:6px 12px;font-size:15px;line-height:1.25;background:#fff6d6;color:#1b5fa8;box-shadow:0 3px 0 #e0c46a;outline:2px solid #f2a900}
 #ov h1.h2{font-size:clamp(26px,7.5vw,34px)}#ov p.intro{font-size:15px;line-height:1.3}#ov .tuto strong{font-weight:700;color:#1b5fa8}#ov.night .tuto strong{color:#ffd23f}
 #ov .tuto{list-style:none;margin:8px 0;padding:0;text-align:left}
 #ov .tuto li{margin:0 0 10px}#ov .tuto p{margin:0 0 5px;font-size:15px;line-height:1.3}
@@ -382,7 +386,7 @@ function showOv(){
     const got=st.lv>=20?3:st.lv>=15?2:st.lv>=10?1:0;
     /* après quelques parties (5e, 15e, 30e), on propose une fois de mettre le jeu sur l'écran d'accueil */
     const tip=!standalone()&&!LS.get('pv-tuto',0)&&[5,15,30].includes(LS.get('pv-plays',0));
-    ov.innerHTML=`<h1>${st.lv>=20?'Bravo !':'Perdu !'}</h1>${DEATH[st.cause]?`<p class="why">${DEATH[st.cause]}</p>`:''}<p>Score <big>${st.score}</big></p><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name} — niveau ${st.lv}</p>${got?`<div class="won" role="img" aria-label="${got} étoile${got>1?'s':''} gagnée${got>1?'s':''}">${STARS(got)}</div>`:''}<p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':''}${st.newNight?'':`<button id="go">${POS[st.ch]>1?'Rejouer le chapitre '+POS[st.ch]:'Rejouer'}</button>`}${st.newNight?'<button id="men">Découvrir la nuit</button>':'<button id="men" class="alt">Menu</button>'}${tip?'<button id="inst" class="tipb">📲 Vous aimez le jeu ? Mettez-le sur votre écran d\'accueil</button>':''}`;
+    ov.innerHTML=`<h1>${st.lv>=20?'Bravo !':'Perdu !'}</h1>${DEATH[st.cause]?`<p class="why">${DEATH[st.cause]}</p>`:''}<p>Score <big>${st.score}</big></p><p>Chapitre ${POS[st.ch]} · ${CH[st.ch].name} — niveau ${st.lv}</p>${got?`<div class="won" role="img" aria-label="${got} étoile${got>1?'s':''} gagnée${got>1?'s':''}">${STARS(got)}</div>`:''}<p>${st.passed} obstacle${st.passed>1?'s':''} · ${st.pearls} perle${st.pearls>1?'s':''}${st.bestCombo>1?' · série ×'+st.bestCombo:''}</p><p>${st.rec?'Nouveau record !':'Record : '+best}</p>${st.newNight?'<p class="nt">Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.</p>':''}${st.newNight?'':`<button id="go">${POS[st.ch]>1?'Rejouer le chapitre '+POS[st.ch]:'Rejouer'}</button>`}${st.newNight?'<button id="men">Découvrir la nuit</button>':'<button id="men" class="alt">Menu</button>'}${tip?'<button id="inst" class="tipb">'+APPIC+'<span>Vous aimez le jeu ? Mettez-le sur votre écran d\'accueil</span></button>':''}`;
   }
   for(const b of ov.querySelectorAll('[data-c]'))b.onclick=e=>{e.stopPropagation();audio();reset(+b.dataset.c);up()};
   const go=document.getElementById('go');
@@ -2231,6 +2235,7 @@ async function netSubmit(){
 let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
 const SHARE_SVG='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 15V3M8.5 6.5 12 3l3.5 3.5"/></svg>';
 const PLUS_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const APPIC='<span class="apic" aria-hidden="true"><img src="icons/apple-touch-icon.png" alt=""><i></i></span>'; /* icône du jeu avec un petit « + » vert */
 function instHtml(){
   const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
   const ico='<img src="icons/apple-touch-icon.png" alt="" width="34" height="34">';
@@ -2241,11 +2246,11 @@ function instHtml(){
       <div class="mk list" aria-hidden="true"><div>☆ Ajouter aux favoris</div><div>🔍 Rechercher dans la page</div><div class="hl">${PLUS_SVG} Sur l'écran d'accueil</div></div></li>
     <li><p><strong>3.</strong> Touchez <strong>Ajouter</strong>, en haut à droite.</p>
       <div class="mk top" aria-hidden="true"><span>Annuler</span><span class="hl">Ajouter</span></div></li>`;
-  else if(and)steps=(instEvt?`<li><p>Touchez simplement ce bouton :</p><button id="instgo">📲 Installer le jeu</button></li><li><p class="small">Sinon, faites comme ceci :</p></li>`:'')+
+  else if(and)steps=(instEvt?`<li><p>Touchez simplement ce bouton :</p><button id="instgo" class="icn">${APPIC}Installer le jeu</button></li><li><p class="small">Sinon, faites comme ceci :</p></li>`:'')+
     `<li><p><strong>1.</strong> Dans Chrome, touchez les <strong>3 petits points</strong>, en haut à droite.</p>
       <div class="mk bar" aria-hidden="true"><span class="url">vinzthedog.github.io</span><span class="hl dots">⋮</span></div></li>
     <li><p><strong>2.</strong> Touchez <strong>Ajouter à l'écran d'accueil</strong> (ou <strong>Installer l'application</strong>).</p>
-      <div class="mk list" aria-hidden="true"><div>☆ Favoris</div><div>⤓ Téléchargements</div><div class="hl">📲 Ajouter à l'écran d'accueil</div></div></li>
+      <div class="mk list" aria-hidden="true"><div>☆ Favoris</div><div>⤓ Téléchargements</div><div class="hl">${PLUS_SVG} Ajouter à l'écran d'accueil</div></div></li>
     <li><p><strong>3.</strong> Touchez <strong>Ajouter</strong> (ou <strong>Installer</strong>).</p>
       <div class="mk top" aria-hidden="true"><span>Annuler</span><span class="hl">Ajouter</span></div></li>`;
   else steps=`<li><p>Ouvrez ce jeu sur votre téléphone, puis revenez ici : le tutoriel vous montrera comment faire.</p></li>`;
@@ -2254,7 +2259,7 @@ function instHtml(){
     <ol class="tuto">${steps}</ol><button id="back">C'est compris !</button>`;
 }
 function acctRow(){
-  const ib=standalone()?'':`<button id="inst" class="alt small icn" aria-label="Mettre le jeu sur l'écran d'accueil" title="Mettre le jeu sur l'écran d'accueil">📲</button>`;
+  const ib=standalone()?'':`<button id="inst" class="alt small icn" aria-label="Ajouter le jeu sur l'écran d'accueil">${APPIC}Ajouter</button>`;
   if(!NET.sb)return ib?`<div class="acct">${ib}</div>`:'';
   return NET.user&&NET.pseudo?`<div class="acct"><span>👤 ${esc(NET.pseudo)}</span><button id="brd" class="alt small">🏆 Classement</button>${ib}</div>`
     :`<div class="acct"><button id="lgn" class="alt small">👤 Se connecter</button>${ib}</div>`;
