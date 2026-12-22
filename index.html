@@ -586,7 +586,7 @@ const POOL=[null,
 /* après le chapitre 3 : mode sans fin, tous les obstacles mélangés */
 const ALLP=(()=>{const m=new Map();for(let c=1;c<=5;c++)for(const[k,,w]of POOL[c])if(!m.has(k))m.set(k,[k,1,w]);return[...m.values()]})();
 /* courants : seulement dans les chapitres de nuit */
-const POOLD=POOL.map(P=>P&&P.filter(e=>!['cdown','cup'].includes(e[0])));
+const POOLD=POOL.map(P=>P&&P.filter(e=>!['cdown','cup','bigwave'].includes(e[0]))); /* de jour : pas de courants ni de vague géante (réservés à la nuit) */
 const curPool=()=>(NIGHT?POOL:POOLD)[st.ch];
 const need=()=>[0,7,8,9,10,11][POS[st.ch]];
 const REEF_OK=new Set(['catamaran','catagull','walrus','penguins','pseals','bear','narwhal','narwhalgull','bearorca','canoe','bombs','surfpack','manta','barracuda','parasail','sealions','orca','seal','cup','heli','gull','jelly','arc','turtle','turtles','gj','jj','coral','boat','dolphin','jetski','shark','plane','jetgull','dolphinjelly','school','puffer','schooljelly','surfer','gannet','whale']);
@@ -2065,15 +2065,23 @@ function drawOctopus(o){
   if(o.inkT){const k=st.t-o.inkT;if(k<3.5){const a=.55*(1-k/3.5),r=30+k*28,ix=bx-30-k*20,iy=my-30-k*8; /* nuage d'encre */
     const g=ctx.createRadialGradient(ix,iy,0,ix,iy,r);g.addColorStop(0,`rgba(20,14,30,${a})`);g.addColorStop(1,'rgba(20,14,30,0)');ctx.fillStyle=g;ctx.fillRect(ix-r,iy-r,2*r,2*r)}}
 }
+let CATSAIL='A';
 function drawCatamaran(o){
   const x=o.x,y=SURF+wave(x+120)*.5,b=Math.sin(st.t*1.6+o.ph)*1.5;
   ctx.save();ctx.translate(0,b);
   ctx.fillStyle='#c9d4dc';ctx.beginPath();ctx.moveTo(x+14,y-14);ctx.lineTo(x+250,y-14);ctx.lineTo(x+246,y+4);ctx.lineTo(x+34,y+4);ctx.closePath();ctx.fill(); /* coque arrière */
   ctx.strokeStyle='#59606e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+112,y-22);ctx.lineTo(x+112,y-202);ctx.stroke(); /* mât */
   ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+112,y-198);ctx.lineTo(x+40,y-24);ctx.stroke();
-  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(x+108,y-180);ctx.lineTo(x+108,y-28);ctx.lineTo(x+50,y-28);ctx.closePath();ctx.fill(); /* foc */
-  ctx.save();ctx.beginPath();ctx.moveTo(x+116,y-196);ctx.lineTo(x+116,y-28);ctx.lineTo(x+196,y-30);ctx.closePath();ctx.clip(); /* grand-voile à bandes */
-  const cs=['#ff5c8a','#ffd23f','#4fc3f7','#7ed957','#ff9f1c'];for(let i=0;i<5;i++){ctx.fillStyle=cs[i];ctx.fillRect(x+116,y-196+i*34,90,34)}ctx.restore();
+  const sv=o.sv||CATSAIL,sc=sv==='B'?['#fff4dc','#fff4dc']:sv==='C'?['#ffffff','#3cc0d6']:['#ffffff','#ffffff'];
+  ctx.strokeStyle='rgba(80,90,105,.55)';ctx.lineWidth=1.2;
+  ctx.fillStyle=sc[1];ctx.beginPath();ctx.moveTo(x+108,y-178);ctx.quadraticCurveTo(x+70,y-100,x+48,y-28);ctx.lineTo(x+108,y-28);ctx.closePath();ctx.fill();ctx.stroke(); /* foc, gonflé par le vent */
+  ctx.save();ctx.beginPath();ctx.moveTo(x+116,y-196);ctx.quadraticCurveTo(x+178,y-110,x+196,y-30);ctx.lineTo(x+116,y-28);ctx.closePath(); /* grand-voile */
+  ctx.fillStyle=sc[0];ctx.fill();ctx.stroke();ctx.clip();
+  if(sv==='B'){const g=ctx.createLinearGradient(0,y-80,0,y-28);g.addColorStop(0,'rgba(255,159,28,0)');g.addColorStop(.4,'#ff9f1c');g.addColorStop(1,'#ff5c8a');ctx.fillStyle=g;ctx.fillRect(x+110,y-80,100,52)} /* bande coucher de soleil */
+  ctx.strokeStyle='rgba(80,90,105,.25)';ctx.lineWidth=1;ctx.beginPath();for(const k of[60,95,130,165]){ctx.moveTo(x+116,y-28-k*.95);ctx.lineTo(x+200,y-28-k*.8)}ctx.stroke(); /* lattes */
+  if(sv==='A'){const hx=x+142,hy=y-92;ctx.fillStyle='#e8414f';for(let i=0;i<5;i++){const a=i*1.2566-1.57;ctx.beginPath();ctx.ellipse(hx+Math.cos(a)*7,hy+Math.sin(a)*7,6,4.2,a,0,7);ctx.fill()}ctx.fillStyle='#ffd23f';C(hx,hy,3)} /* fleur d'hibiscus */
+  if(sv==='C'){ctx.strokeStyle='#3cc0d6';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+128,y-86);ctx.quadraticCurveTo(x+138,y-100,x+148,y-88);ctx.quadraticCurveTo(x+156,y-78,x+166,y-90);ctx.stroke()} /* logo vague */
+  ctx.restore();
   ctx.fillStyle='#e9eef2';ctx.fillRect(x+150,y-44,46,22);ctx.fillStyle='#22313f';for(let i=0;i<3;i++)ctx.fillRect(x+155+i*14,y-39,9,7); /* cabine */
   ctx.fillStyle='#8a6a4a';ctx.fillRect(x+20,y-22,210,5);
   const hd=[['#e8b48a','#ff5c8a'],['#a8754f','#4fc3f7'],['#f0c8a0','#ffd23f']];
