@@ -489,16 +489,20 @@ function finish() {
 }
 
 /* ---------- Commandes ---------- */
-// Deux boutons en bas pour tourner (à maintenir) ; toucher ailleurs fait sauter.
+// En bas : gauche, saut, droite. Toucher le reste de l'écran fait aussi sauter.
 const keys = {}, holds = new Map(), pad = $('pad'), btns = [$('left'), $('right')];
-let steer = 0;
+let steer = 0, jumpId = null;
+const hopUp = () => { jumpId = null; $('hop').classList.remove('on'); };
 const padDir = () => { let d = 0; for (const v of holds.values()) d = v; return d; };   // le dernier doigt posé l'emporte
 const drawPad = () => { const d = padDir(); btns[0].classList.toggle('on', d < 0); btns[1].classList.toggle('on', d > 0); };
 const aim = e => { const b = pad.getBoundingClientRect(), v = e.clientX < b.left + b.width / 2 ? -1 : 1; if (holds.get(e.pointerId) !== v) { holds.delete(e.pointerId); holds.set(e.pointerId, v); drawPad(); } };
-const letGo = () => { holds.clear(); for (const k in keys) keys[k] = false; steer = 0; drawPad(); };
-pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} aim(e); });
+const letGo = () => { holds.clear(); for (const k in keys) keys[k] = false; steer = 0; hopUp(); drawPad(); };
+pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {}
+  const b = pad.getBoundingClientRect(), f = (e.clientX - b.left) / b.width;
+  if (f > .355 && f < .645) { jumpId = e.pointerId; $('hop').classList.add('on'); jump(); } else aim(e);
+});
 pad.addEventListener('pointermove', e => { if (holds.has(e.pointerId)) aim(e); });   // le pouce peut glisser d'un bouton à l'autre
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, e => { holds.delete(e.pointerId); drawPad(); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, e => { holds.delete(e.pointerId); if (e.pointerId === jumpId) hopUp(); drawPad(); });
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cochon givré, vu d'en haut</title>
-<meta name="claude:search" content="Jeu mobile vertical et tactile où un petit cochon en feutrine, bonnet et écharpe rouges, descend en patins une rivière gelée pleine de méandres. La scène est vue d'en haut, de trois quarts arrière, comme une maquette de film en stop-motion. Deux boutons, gauche et droite, font tourner ; toucher l'écran fait sauter ; on ramasse des pompons et on évite rochers, troncs, trous et sapins patineurs. Course sans fin en 3D.">
+<meta name="claude:search" content="Jeu mobile vertical et tactile où un petit cochon en feutrine, bonnet et écharpe rouges, descend en patins une rivière gelée pleine de méandres. La scène est vue d'en haut, de trois quarts arrière, comme une maquette de film en stop-motion. Trois boutons : gauche, saut et droite ; on ramasse des pompons et on évite rochers, troncs, trous et sapins patineurs. Course sans fin en 3D.">
 <meta name="theme-color" content="#0f66c8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -51,9 +51,12 @@ button{font:inherit;color:inherit;border:0;pointer-events:auto;cursor:pointer;to
 #pom{-webkit-text-stroke-width:5px}
 #msg{-webkit-text-stroke-color:#8f0f1c}
 #pad{position:absolute;inset:auto 0 0;height:calc(max(24%,150px) + env(safe-area-inset-bottom,0px));padding:0 18px max(26px,env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:flex-end;touch-action:none}
-#pad button{pointer-events:none;width:104px;height:104px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(211,32,43,.88);outline:2px dashed rgba(255,225,215,.65);outline-offset:-9px;box-shadow:0 6px 0 var(--deep),0 12px 18px rgba(20,30,60,.3)}
+#pad button{pointer-events:none;width:min(104px,30%);aspect-ratio:1;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(211,32,43,.88);outline:2px dashed rgba(255,225,215,.65);outline-offset:-9px;box-shadow:0 6px 0 var(--deep),0 12px 18px rgba(20,30,60,.3)}
 #pad button.on{transform:translateY(5px);background:#ee3a42;box-shadow:0 1px 0 var(--deep)}
-#pad svg{width:52px;height:52px;fill:none;stroke:var(--snow);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+#pad #hop{background:rgba(255,250,243,.95);outline-color:rgba(211,32,43,.55);box-shadow:0 6px 0 #b9c6d8,0 12px 18px rgba(20,30,60,.3)}
+#pad #hop.on{background:#fff;box-shadow:0 1px 0 #b9c6d8}
+#pad #hop svg{stroke:var(--red)}
+#pad svg{width:50%;height:50%;fill:none;stroke:var(--snow);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -66,9 +69,9 @@ button{font:inherit;color:inherit;border:0;pointer-events:auto;cursor:pointer;to
     <div class="push"></div>
     <button class="felt" id="play">Patiner</button>
     <div class="how">
-      <div><svg viewBox="0 0 46 42" fill="none" stroke="#fffaf3" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="22" r="10.5" fill="#d3202b" stroke="none"/><circle cx="35" cy="22" r="10.5" fill="#d3202b" stroke="none"/><path d="M13 17l-5 5 5 5M33 17l5 5-5 5"/></svg>Maintiens un bouton pour tourner</div>
-      <div><svg viewBox="0 0 46 42" fill="none" stroke="#3a1620" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 38C12 8 34 8 41 38"/><path d="M33 33l8 5 3-9"/><circle cx="23" cy="13" r="6" fill="#d3202b" stroke="none"/></svg>Touche l'écran pour sauter</div>
-      <div><svg viewBox="0 0 46 42" fill="none" stroke="#3a1620" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M38 14c-6-9-26-8-29 3s14 17 25 11"/><path d="M39 5v10H29"/><circle cx="23" cy="19" r="6" fill="#d3202b" stroke="none"/></svg>Retouche en l'air&nbsp;: pirouette</div>
+      <div><svg viewBox="0 0 46 42" fill="none" stroke="#fffaf3" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="22" r="10.5" fill="#d3202b" stroke="none"/><circle cx="35" cy="22" r="10.5" fill="#d3202b" stroke="none"/><path d="M13 17l-5 5 5 5M33 17l5 5-5 5"/></svg>Maintiens pour tourner</div>
+      <div><svg viewBox="0 0 46 42" fill="none" stroke="#d3202b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="23" cy="21" r="15" fill="#fff"/><path d="M17 20l6-6 6 6M23 14v14"/></svg>Bouton du milieu pour sauter</div>
+      <div><svg viewBox="0 0 46 42" fill="none" stroke="#3a1620" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M38 14c-6-9-26-8-29 3s14 17 25 11"/><path d="M39 5v10H29"/><circle cx="23" cy="19" r="6" fill="#d3202b" stroke="none"/></svg>Encore en l'air&nbsp;: pirouette</div>
     </div>
   </section>
 
@@ -92,6 +95,7 @@ button{font:inherit;color:inherit;border:0;pointer-events:auto;cursor:pointer;to
 
   <div id="pad" hidden>
     <button id="left" tabindex="-1" aria-label="Tourner à gauche"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <button id="hop" tabindex="-1" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M12 5v14"/></svg></button>
     <button id="right" tabindex="-1" aria-label="Tourner à droite"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
   </div>
 
