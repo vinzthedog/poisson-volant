@@ -9,6 +9,7 @@ Jeu mobile : un poisson volant saute au-dessus des vagues et évite les obstacle
 | `supabase.js` | Bibliothèque Supabase (comptes et base de données) |
 | `supabase/schema.sql` | Création de la base de données, à copier une fois dans Supabase |
 | `cochon/` | Un autre jeu, « Cochon givré » : un cochon en feutrine fait du patin à glace (indépendant du poisson) |
+| `cochon-riviere/` | « Cochon givré » vu d’en haut, de 3/4 arrière : descente d’une rivière gelée en méandres |
 
 Le jeu fonctionne aussi **sans** Supabase. Tant que `SUPA_URL` est vide, il n'y a pas de compte et la progression reste sur le téléphone.
 
