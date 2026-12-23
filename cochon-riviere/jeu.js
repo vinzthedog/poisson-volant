@@ -19,7 +19,8 @@ const V0 = 9, VMAX = 17;        // vitesse de départ / maximale
 const GRAV = 21, JUMP = 7.7, RAMP = 10.6;
 const VIEW = 75;                // distance d'apparition
 
-const DRIFT = .085;             // force qui déporte vers l'extérieur des virages
+const TURN = 6.5;                // vitesse latérale quand on maintient un bouton
+const DRIFT = .06;              // force qui déporte vers l'extérieur des virages
 
 /* ---------- Tracé de la rivière ---------- */
 const mid = d => smooth(10, 90, d) * (4.2 * Math.sin(d * .088) + 2.4 * Math.sin(d * .151 + 1.3));
@@ -456,12 +457,12 @@ function music() {
 let state = 'menu', dist = 0, speed = 0, px = 0, vx = 0, tx = 0, py = 0, vy = 0, air = false, spin = 0, spun = 0, hatOn = true, safe = 0, bonus = 0, nPom = 0, slow = 0, time = 0, overT = 0, wx = 0, camX = 0, head = 0, shake = 0, yaw = 0, poseT = 0, best = +store.get('record') || 0, fly = null, hud = '', camK = 0, dying = '';
 const speedAt = d => Math.min(VMAX, V0 + d * .0075);
 const score = () => Math.floor(dist) + bonus;
-const show = () => { $('menu').hidden = state !== 'menu'; $('hud').hidden = state !== 'run'; $('pausePanel').hidden = state !== 'pause'; $('over').hidden = state !== 'over'; $('pause').hidden = state !== 'run'; $('tools').hidden = false; };
+const show = () => { $('menu').hidden = state !== 'menu'; $('hud').hidden = state !== 'run'; $('pausePanel').hidden = state !== 'pause'; $('over').hidden = state !== 'over'; $('pause').hidden = state !== 'run'; pad.hidden = state !== 'run'; $('tools').hidden = false; };
 function say(t) { const m = $('msg'); m.textContent = t; m.classList.remove('go'); void m.offsetWidth; m.classList.add('go'); }
 function start() {
   audio(); ents.forEach(drop); ents = []; if (fly) { scene.remove(looseHat); fly = null; }
   dist = speed = px = vx = tx = py = vy = bonus = nPom = slow = safe = shake = spin = 0; combo = 0; air = false; hatOn = true; lastP = -1; nextD = 26; hatAt = 0; trail.length = 0; dying = ''; if (chunks[0].d0 !== -26) layBanks(); wx = camX = 0;
-  speed = 4; state = 'run'; $('msg').textContent = ''; show(); spawn();
+  letGo(); speed = 4; state = 'run'; $('msg').textContent = ''; show(); spawn();
 }
 function jump() {
   if (state !== 'run') return;
@@ -488,16 +489,17 @@ function finish() {
 }
 
 /* ---------- Commandes ---------- */
-let P = null; const keys = {}, area = canvas;
-area.addEventListener('pointerdown', e => { e.preventDefault(); if (P) { jump(); return; } try { area.setPointerCapture(e.pointerId); } catch {} P = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, t: performance.now(), tx: px, top: 0, done: false }; tx = px; });
-area.addEventListener('pointermove', e => {
-  if (!P || e.pointerId !== P.id) return; const w = area.clientWidth;
-  if (Math.abs(e.clientX - P.x0) > 8) P.moved = true;
-  tx = clamp(P.tx + (e.clientX - P.x) / w * 9, -HALF, HALF); if (Math.abs(tx) === HALF) { P.x = e.clientX; P.tx = tx; } // repart aussitôt dans l'autre sens
-  if (e.clientY > P.y) P.y = e.clientY; if (P.y - e.clientY > 42 && !P.done) { P.done = true; jump(); } else if (P.done && P.y - e.clientY < 15) P.done = false;
-});
-const up = e => { if (!P || e.pointerId !== P.id) return; if (e.type === 'pointerup' && !P.moved && !P.done && performance.now() - P.t < 300) jump(); P = null; };
-area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up);
+// Deux boutons en bas pour tourner (à maintenir) ; toucher ailleurs fait sauter.
+const keys = {}, holds = new Map(), pad = $('pad'), btns = [$('left'), $('right')];
+let steer = 0;
+const padDir = () => { let d = 0; for (const v of holds.values()) d = v; return d; };   // le dernier doigt posé l'emporte
+const drawPad = () => { const d = padDir(); btns[0].classList.toggle('on', d < 0); btns[1].classList.toggle('on', d > 0); };
+const aim = e => { const b = pad.getBoundingClientRect(), v = e.clientX < b.left + b.width / 2 ? -1 : 1; if (holds.get(e.pointerId) !== v) { holds.delete(e.pointerId); holds.set(e.pointerId, v); drawPad(); } };
+const letGo = () => { holds.clear(); for (const k in keys) keys[k] = false; steer = 0; drawPad(); };
+pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} aim(e); });
+pad.addEventListener('pointermove', e => { if (holds.has(e.pointerId)) aim(e); });   // le pouce peut glisser d'un bouton à l'autre
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, e => { holds.delete(e.pointerId); drawPad(); });
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
@@ -505,7 +507,8 @@ addEventListener('keydown', e => {
   if (state === 'run' && (k === ' ' || k === 'ArrowUp')) { e.preventDefault(); jump(); } else if (k === 'Enter' || k === ' ') { if (e.target.tagName === 'BUTTON') return; state === 'pause' ? resume() : (state === 'menu' || state === 'over') && start(); } else if (k === 'Escape' || k === 'p') state === 'run' ? pause() : state === 'pause' && resume();
 });
 addEventListener('keyup', e => { keys[e.key] = false; });
-function pause() { if (state === 'run') { state = 'pause'; P = null; if (skate) skate.gain.value = 0; show(); } }
+addEventListener('blur', letGo);
+function pause() { if (state === 'run') { state = 'pause'; letGo(); if (skate) skate.gain.value = 0; show(); } }
 function resume() { audio(); state = 'run'; tx = px; show(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); ac?.suspend().catch(() => {}); } else ac?.resume().catch(() => {}); });
 $('play').onclick = $('again').onclick = e => { e.currentTarget.blur(); start(); }; $('resume').onclick = e => { e.currentTarget.blur(); resume(); }; $('pause').onclick = e => { e.currentTarget.blur(); pause(); };
@@ -517,13 +520,14 @@ function step(dt) {
   time += dt; const run = state === 'run', fall = state === 'fall';
   if (run) {
     slow = Math.max(0, slow - dt * .7); speed += (speedAt(dist) * (1 - slow * .45) - speed) * Math.min(1, dt * 1.8); safe = Math.max(0, safe - dt);
-    if (keys.ArrowLeft || keys.q || keys.a) tx = Math.max(-HALF, tx - dt * 6); if (keys.ArrowRight || keys.d) tx = Math.min(HALF, tx + dt * 6);
+    const dir = padDir() || (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.q || keys.a ? 1 : 0);
+    steer += (dir * TURN - steer) * Math.min(1, dt * (dir ? 12 : 20)); tx = clamp(tx + steer * dt, -HALF, HALF);   // appui bref : petit écart ; appui long : grand virage
     comboT -= dt; if (comboT < 0) combo = 0;
   } else speed *= Math.exp(-dt * (fall ? 1.8 : 4));
   dist += speed / stretch(dist) * dt;
-  // ressort amorti : on glisse un peu, mais on suit le doigt
+  // ressort amorti : on glisse un peu avant de se stabiliser
   if (run && !air) { // la glace déporte vers l'extérieur du virage ; frotter la neige ralentit
-    const k = -bend(dist) * speed * speed * DRIFT * dt; tx = clamp(tx + k, -HALF, HALF); if (P) P.tx = clamp(P.tx + k, -HALF - 1, HALF + 1);
+    const k = -bend(dist) * speed * speed * DRIFT * dt; tx = clamp(tx + k, -HALF, HALF);
     if (Math.abs(px) > HALF - .06) { slow = Math.max(slow, .5); if (Math.random() < .5) spray(1, wx + Math.sign(px) * .35, .2, .1, 2, .09); }
   }
   if (run) { vx += ((tx - px) * 130 - vx * 19) * dt; px = clamp(px + vx * dt, -HALF - .1, HALF + .1); }
