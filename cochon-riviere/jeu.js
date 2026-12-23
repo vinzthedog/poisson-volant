@@ -336,10 +336,10 @@ const pig = (() => {
     mouth.scale.y = 1; hat.rotation.z = .03 * Math.sin(t * 6);
     face.position.y = 0; const blink = (t % 3.4) < .12; face.children.forEach((m, i) => { if (i < 6) m.visible = !blink || i % 3 === 0; });
   }
-  return { root, rig, hat, pose, set hatOn(b) { hat.visible = b; } };
+  return { root, rig, hat, scarf, pose };
 })();
-const looseHat = new T.Group();   // copie du bonnet, pour l'envol et le bonus
-{ const h = pig.hat.clone(true); h.position.y = -1.6; h.visible = true; looseHat.add(h); }
+const looseHat = new T.Group(), looseScarf = new T.Group();   // copies pour l'envol et les bonus
+{ const h = pig.hat.clone(true); h.position.y = -1.6; h.visible = true; looseHat.add(h); const c = pig.scarf.clone(true); c.position.y = -1; c.visible = true; looseScarf.add(c); }
 
 /* ---------- Traces, poudreuse, flocons ---------- */
 const TR = 34, trail = [], trailGeo = new T.BufferGeometry();
@@ -383,10 +383,11 @@ const build = {
   ball() { const g = new T.Group(), m = mesh(uvs(new T.IcosahedronGeometry(.72, 4), 2, 2), M.snow, g); const p = m.geometry.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .035 * Math.sin(v.x * 9) * Math.cos(v.y * 8 + v.z * 7)); p.setXYZ(i, ...v); } m.geometry.computeVertexNormals(); for (let i = 0; i < 7; i++) { v.randomDirection().multiplyScalar(.7); const r = mesh(ball(.09), M.rock, m); r.position.copy(v); } m.position.y = .7; g.userData.roll = m; return g; },
   ramp() { const g = new T.Group(); mesh(G.ramp, M.snow, g); for (const [z, y] of [[.35, .16], [-.45, .44]]) { const a = mesh(arrowGeo, M.red, g, false); a.position.set(0, y, z); a.rotation.x = -Math.PI / 2 + .38; } return g; },
   pom() { return fuzzy(pomGeo, C.red, null, { len: .06, fu: 3, fv: 2, mat: M.red, n: 3 }); },
-  hat() { const g = new T.Group(); g.add(looseHat.clone(true)); g.scale.setScalar(1.25); return g; }
+  hat() { const g = new T.Group(); g.add(looseHat.clone(true)); g.scale.setScalar(1.25); return g; },
+  scarf() { const g = new T.Group(), c = looseScarf.clone(true); c.rotation.x = .75; c.position.y = .15; g.add(c); g.scale.setScalar(1.35); return g; }
 };
 // t: type, w/l: demi-largeur et demi-longueur du choc, h: hauteur à franchir
-const KIND = { rock: { w: .6, l: .5, h: 1.05 }, fir: { w: .55, l: .5, h: 2.2 }, log: { w: 2.8, l: .25, h: .5 }, hole: { h: .1 }, skater: { w: .5, l: .45, h: 2.6 }, ball: { w: .6, l: .5, h: 1.2 }, ramp: { w: .95, l: 1.2 }, pom: {}, hat: {} };
+const KIND = { rock: { w: .6, l: .5, h: 1.05 }, fir: { w: .55, l: .5, h: 2.2 }, log: { w: 2.8, l: .25, h: .5 }, hole: { h: .1 }, skater: { w: .5, l: .45, h: 2.6 }, ball: { w: .6, l: .5, h: 1.2 }, ramp: { w: .95, l: 1.2 }, pom: {}, hat: {}, scarf: {} };
 const NAMES = { rock: 'le rocher', fir: 'le sapin', log: 'le tronc', hole: 'le trou', skater: 'le sapin patineur', ball: 'la boule de neige' };
 let ents = []; const pool = {};
 function put(t, x, d, o = {}) {
@@ -415,7 +416,7 @@ function spawn() {
   while (nextD < dist + VIEW) {
     const v = speedAt(nextD), ok = PAT.map((p, i) => i).filter(i => PAT[i][0] <= nextD && i !== lastP), i = lastP = pick(ok);
     nextD += PAT[i][1](v) + 5 + v * rnd(.5, .75);
-    if (!hatOn && nextD > hatAt) { put('hat', rnd(-1.2, 1.2), nextD, { y: .55 }); nextD += 6; hatAt = nextD + 260; }
+    if (!(hatOn && scarfOn) && nextD > hatAt) { put(hatOn ? 'scarf' : scarfOn ? 'hat' : pick(['hat', 'scarf']), rnd(-1.2, 1.2), nextD, { y: .55 }); nextD += 6; hatAt = nextD + 260; }
   }
 }
 
@@ -454,14 +455,14 @@ function music() {
 }
 
 /* ---------- Partie ---------- */
-let state = 'menu', dist = 0, speed = 0, px = 0, vx = 0, tx = 0, py = 0, vy = 0, air = false, spin = 0, spun = 0, hatOn = true, safe = 0, bonus = 0, nPom = 0, slow = 0, time = 0, overT = 0, wx = 0, camX = 0, head = 0, shake = 0, yaw = 0, poseT = 0, best = +store.get('record') || 0, fly = null, hud = '', camK = 0, dying = '';
+let state = 'menu', dist = 0, speed = 0, px = 0, vx = 0, tx = 0, py = 0, vy = 0, air = false, spin = 0, spun = 0, hatOn = true, scarfOn = true, safe = 0, bonus = 0, nPom = 0, slow = 0, time = 0, overT = 0, wx = 0, camX = 0, head = 0, shake = 0, yaw = 0, poseT = 0, best = +store.get('record') || 0, fly = null, hud = '', camK = 0, dying = '';
 const speedAt = d => Math.min(VMAX, V0 + d * .0075);
 const score = () => Math.floor(dist) + bonus;
 const show = () => { $('menu').hidden = state !== 'menu'; $('hud').hidden = state !== 'run'; $('pausePanel').hidden = state !== 'pause'; $('over').hidden = state !== 'over'; $('pause').hidden = state !== 'run'; pad.hidden = state !== 'run'; $('tools').hidden = false; };
 function say(t) { const m = $('msg'); m.textContent = t; m.classList.remove('go'); void m.offsetWidth; m.classList.add('go'); }
 function start() {
-  audio(); ents.forEach(drop); ents = []; if (fly) { scene.remove(looseHat); fly = null; }
-  dist = speed = px = vx = tx = py = vy = bonus = nPom = slow = safe = shake = spin = 0; combo = 0; air = false; hatOn = true; lastP = -1; nextD = 26; hatAt = 0; trail.length = 0; dying = ''; if (chunks[0].d0 !== -26) layBanks(); wx = camX = 0;
+  audio(); ents.forEach(drop); ents = []; if (fly) { scene.remove(fly.m); fly = null; }
+  dist = speed = px = vx = tx = py = vy = bonus = nPom = slow = safe = shake = spin = 0; combo = 0; air = false; hatOn = scarfOn = true; drawLives(); lastP = -1; nextD = 26; hatAt = 0; trail.length = 0; dying = ''; if (chunks[0].d0 !== -26) layBanks(); wx = camX = 0;
   letGo(); speed = 4; state = 'run'; $('msg').textContent = ''; show(); spawn();
 }
 function jump() {
@@ -470,12 +471,14 @@ function jump() {
   else if (!spun) { spun = 1; vy = Math.max(vy, 0) + 3.4; sfx.spin(); }
 }
 function land() { air = false; py = vy = 0; sfx.land(); spray(10, wx, .05, 0, 1.6); if (spun) { bonus += 25; say(pick(['Pirouette !', 'Quelle grâce !', 'Triple jambon !']) + ' +25'); } spun = 0; spin = 0; }
+const drawLives = () => { $('lhat').classList.toggle('off', !hatOn); $('lscarf').classList.toggle('off', !scarfOn); $('lives').setAttribute('aria-label', 'Protections restantes : ' + (hatOn + scarfOn)); };
 function hit(e) {
   if (safe > 0) return; shake = calm ? 0 : .5; e.t === 'hole' ? sfx.splash() : sfx.hit(); spray(26, wx, .4, -.2, 3.2, .1);
   if (e.t !== 'hole' && e.t !== 'log') e.kick = { x: (e.x >= px ? 1 : -1) * 5, y: 6 };
-  if (hatOn) { // le bonnet encaisse le premier choc
-    hatOn = false; safe = 2; slow = 1; hatAt = dist + 190; say('Oh non, le bonnet !'); navigator.vibrate?.(60);
-    looseHat.position.set(wx, py + 1.6, 0); scene.add(looseHat); fly = { v: new V3(rnd(-2, 2), 6, 5), l: 1.6 };
+  if (hatOn || scarfOn) { // le bonnet encaisse le premier choc, l'écharpe le deuxième
+    const hat = hatOn, m = hat ? looseHat : looseScarf; hatAt = hatOn && scarfOn ? dist + 180 : Math.min(hatAt, dist + 130);
+    if (hat) hatOn = false; else scarfOn = false; drawLives(); safe = 2; slow = 1; say(hat ? 'Oh non, le bonnet !' : "Oh non, l'écharpe !"); navigator.vibrate?.(60);
+    if (fly) scene.remove(fly.m); m.position.set(wx, py + (hat ? 1.6 : 1), 0); m.rotation.set(0, 0, 0); scene.add(m); fly = { m, v: new V3(rnd(-2, 2), 6, 5), l: 1.6 };
   } else {
     state = 'fall'; dying = e.t; overT = 0; vy = 4; air = true; navigator.vibrate?.([80, 40, 120]);
     show();
@@ -548,19 +551,22 @@ function step(dt) {
     // position du cochon dans le repère de l'objet, orienté comme la rivière
     const sl = slope(e.d), k = Math.hypot(1, sl), ox = wx - riverX(e.d, e.x), oz = dist - e.d, z = (ox * sl + oz) / k, dz = Math.abs(z), dx = Math.abs(ox - oz * sl) / k;
     if (run && !e.off && !e.kick) {
-      if (e.t === 'pom' || e.t === 'hat') { if (dz < .75 && dx < .72 && Math.abs(e.y - (py + .75)) < 1.05) { e.off = true; if (e.t === 'pom') { nPom++; bonus += 5; combo++; comboT = .8; sfx.pom(); spray(5, riverX(e.d, e.x), e.y, z, 1.6, .05, true); } else { hatOn = true; sfx.hat(); say('Bonnet retrouvé !'); spray(14, wx, 1.6, 0, 2, .06, true); } } }
+      if (e.t === 'pom' || e.t === 'hat' || e.t === 'scarf') { if (dz < .75 && dx < .72 && Math.abs(e.y - (py + .75)) < 1.05) { e.off = true; if (e.t === 'pom') { nPom++; bonus += 5; combo++; comboT = .8; sfx.pom(); spray(5, riverX(e.d, e.x), e.y, z, 1.6, .05, true); } else {
+        const hat = e.t === 'hat', worn = hat ? hatOn : scarfOn; sfx.hat();
+        if (worn) { bonus += 25; say('Déjà au chaud ! +25'); } else { hat ? hatOn = true : scarfOn = true; drawLives(); say(hat ? 'Bonnet retrouvé !' : 'Écharpe retrouvée !'); }
+        spray(14, wx, 1.6, 0, 2, .06, true); } } }
       else if (e.t === 'ramp') { if (dz < e.l && dx < e.w + .1 && py < .7) { onRamp = true; py = Math.max(py, .85 * Math.pow(clamp((1.3 - z * -1) / 2.6, 0, 1), 2)); if (z > .7) { e.off = true; vy = RAMP; air = true; spin = spun = 0; sfx.jump(); say('Youhou !'); spray(14, wx, .8, .3, 2.4); } } }
       else if (dz < e.l + .2 && dx < (e.w + (e.t === 'hole' ? -.1 : .27)) && py < e.h) { hit(e); if (safe > 0) e.off = true; }
       else if (z > .8 && !e.near) { e.near = true; if (e.t !== 'hole' && e.t !== 'log' && dx < e.w + .62 && safe <= 0) { bonus += 10; sfx.near(); say('Ouf ! +10'); } }
     }
   }
-  ents = ents.filter(e => { if (e.d < dist - 17 || (e.off && (e.t === 'pom' || e.t === 'hat'))) { drop(e); return false; } return true; });
+  ents = ents.filter(e => { if (e.d < dist - 17 || (e.off && (e.t === 'pom' || e.t === 'hat' || e.t === 'scarf'))) { drop(e); return false; } return true; });
   if (run && !air && py > 0 && !onRamp) { air = true; vy = 0; spin = spun = 0; } // sorti du tremplin par le côté
   // poudreuse
   if (run && !air) { if (Math.abs(vx) > 2.5 && Math.random() < .7) spray(1, wx, .06, .15, 1.5, .06); if (!trail.length || dist - trail[0].d > .28) { trail.unshift({ d: dist, x: wx }); if (trail.length > TR) trail.pop(); } } else if (air && trail[0] && !trail[0].gap) trail.unshift({ d: dist, x: wx, gap: 1 });
   if (trail.length > TR) trail.length = TR;
   for (const q of puffs) if (q.l > 0) { q.l -= dt * 1.7; q.v.y -= 7 * dt; q.p.addScaledVector(q.v, dt); q.p.z += speed * dt * .8; if (q.p.y < .02) { q.p.y = .02; q.v.y = 0; } }
-  if (fly) { fly.v.y -= 10 * dt; looseHat.position.addScaledVector(fly.v, dt); looseHat.rotation.x += dt * 7; looseHat.rotation.z += dt * 4; fly.l -= dt; if (fly.l < 0) { scene.remove(looseHat); looseHat.rotation.set(0, 0, 0); fly = null; } }
+  if (fly) { const m = fly.m; fly.v.y -= 10 * dt; m.position.addScaledVector(fly.v, dt); m.rotation.x += dt * 7; m.rotation.z += dt * 4; fly.l -= dt; if (fly.l < 0) { scene.remove(m); fly = null; } }
   shake = Math.max(0, shake - dt * 1.3);
   const f = flakes.geometry.attributes.position; for (let i = 0; i < f.count; i++) { let y = f.getY(i) - dt * 1.1, z = f.getZ(i) + speed * dt * .8; if (y < 0) y += 10; if (z > 7) z -= 37; f.setXYZ(i, f.getX(i) + Math.sin(time + i) * dt * .3, y, z); } f.needsUpdate = true;
 }
@@ -572,14 +578,14 @@ function draw(dt) {
   for (const c of chunks) { while (c.d0 + CH < dist - 24) dress(c, c.d0 + CH * NCH); c.g.position.z = dist - c.d0; }
   for (const e of ents) {
     e.m.position.set(riverX(e.d, e.x), e.y, dist - e.d); const turn = -Math.atan(slope(e.d)); if (!e.kick) e.m.rotation.y = turn;
-    if (e.t === 'pom') { e.m.position.y += .06 * Math.sin(time * 5 + e.d); e.m.rotation.y = time * 2; } else if (e.t === 'hat') { e.m.position.y += .1 * Math.sin(time * 4); e.m.rotation.y = time * 2; }
+    if (e.t === 'pom') { e.m.position.y += .06 * Math.sin(time * 5 + e.d); e.m.rotation.y = time * 2; } else if (e.t === 'hat' || e.t === 'scarf') { e.m.position.y += .1 * Math.sin(time * 4); e.m.rotation.y = time * 2; }
     else if (e.t === 'ball') e.m.userData.roll.rotation.x = -(e.d) * 1.4;
     else if (e.t === 'skater' && !e.kick) { const q = Math.floor(time * 12) / 12, w = Math.sin(q * 7 + e.ph); e.m.userData.legs[0].rotation.set(w * .5, 0, -.1); e.m.userData.legs[1].rotation.set(-w * .5, 0, .1); e.m.rotation.y = turn + (e.dir || 0) * .6; e.m.rotation.z = -.09 * (e.dir || 0) + w * .04; }
   }
   // cochon : pose à 12 images/seconde, comme en stop-motion
   poseT += dt; if (poseT > 1 / 12) { poseT %= 1 / 12; pig.pose(menu ? 'menu' : fall ? 'fall' : spun ? 'spin' : air ? 'air' : 'skate', time * (run ? .8 + speed / 28 : 1), clamp(vx * .055, -.4, .4)); uBoil.value.set(rnd(.02), rnd(.02)); }
   const want = menu ? -.35 : fall ? .3 : Math.PI - head; yaw += (want - yaw) * Math.min(1, dt * (fall ? 6 : 5));
-  pig.root.position.set(wx, py, 0); pig.root.rotation.y = yaw + (run ? -clamp(vx * .09, -.7, .7) : 0) + spin + (state === 'fall' ? (1 - smooth(0, 1.5, overT)) * 9 : 0); pig.hatOn = hatOn;
+  pig.root.position.set(wx, py, 0); pig.root.rotation.y = yaw + (run ? -clamp(vx * .09, -.7, .7) : 0) + spin + (state === 'fall' ? (1 - smooth(0, 1.5, overT)) * 9 : 0); pig.hat.visible = hatOn; pig.scarf.visible = scarfOn;
   pig.root.visible = !(safe > 0 && state === 'run' && Math.floor(time * 12) % 3 === 0);
   // traces
   const a = trailGeo.attributes.position; for (let i = 0; i < TR; i++) { const q = trail[Math.min(i, trail.length - 1)] || { d: dist, x: wx }, z = dist - q.d, w = q.gap || trail[i - 1]?.gap ? 0 : .018; [[-.17 - w], [-.17 + w], [.17 - w], [.17 + w]].forEach(([o], k) => a.setXYZ(i * 4 + k, q.x + o, .014, z)); } a.needsUpdate = true;
@@ -610,5 +616,5 @@ function frame(t) {
 yaw = -.35; pig.pose('menu', 0, 0); sizeObs.observe($('game')); resize(); $('load').hidden = true; show(); requestAnimationFrame(frame);
 
 // accès réservé aux essais automatiques (index.html#test)
-if (location.hash === '#test') window.jeu = { get s() { return { state, wx, dist, px, py, air, spun, hatOn, nPom, off: new V3(wx, .9, 0).project(cam).x, score: score(), speed, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ents: ents.filter(e => !e.off).map(e => ({ t: e.t, x: e.x, z: e.d - dist, w: e.w, l: e.l, h: e.h, fx: e.t === 'skater' ? Math.sin((time + Math.max(0, e.d - dist) / speed) * e.sp + e.ph) * e.amp : e.x })) }; }, start, jump, step, draw, go(x) { tx = x; }, warp(d) { ents.forEach(drop); ents = []; dist = d; nextD = d + 14; chunks.forEach((c, i) => dress(c, d + i * CH - 26)); trail.length = 0; spawn(); }, god() { safe = 1e9; } };
+if (location.hash === '#test') window.jeu = { get s() { return { state, wx, dist, px, py, air, spun, hatOn, scarfOn, nPom, off: new V3(wx, .9, 0).project(cam).x, score: score(), speed, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ents: ents.filter(e => !e.off).map(e => ({ t: e.t, x: e.x, z: e.d - dist, w: e.w, l: e.l, h: e.h, fx: e.t === 'skater' ? Math.sin((time + Math.max(0, e.d - dist) / speed) * e.sp + e.ph) * e.amp : e.x })) }; }, start, jump, step, draw, go(x) { tx = x; }, hurt() { safe = 0; hit({ t: 'rock', x: px + 1 }); }, item(t) { put(t, px, dist + 4, { y: .55 }); }, warp(d) { ents.forEach(drop); ents = []; dist = d; nextD = d + 14; chunks.forEach((c, i) => dress(c, d + i * CH - 26)); trail.length = 0; spawn(); }, god() { safe = 1e9; } };
 }

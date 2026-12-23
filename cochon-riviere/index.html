@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cochon givré, vu d'en haut</title>
-<meta name="claude:search" content="Jeu mobile vertical et tactile où un petit cochon en feutrine, bonnet et écharpe rouges, descend en patins une rivière gelée pleine de méandres. La scène est vue d'en haut, de trois quarts arrière, comme une maquette de film en stop-motion. Trois boutons : gauche, saut et droite ; on ramasse des pompons et on évite rochers, troncs, trous et sapins patineurs. Course sans fin en 3D.">
+<meta name="claude:search" content="Jeu mobile vertical et tactile où un petit cochon en feutrine, bonnet et écharpe rouges, descend en patins une rivière gelée pleine de méandres. La scène est vue d'en haut, de trois quarts arrière, comme une maquette de film en stop-motion. Trois boutons : gauche, saut et droite. Le bonnet puis l'écharpe protègent de deux chocs ; on ramasse des pompons et on évite rochers, troncs, trous et sapins patineurs. Course sans fin en 3D.">
 <meta name="theme-color" content="#0f66c8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -57,6 +57,9 @@ button{font:inherit;color:inherit;border:0;pointer-events:auto;cursor:pointer;to
 #pad #hop.on{background:#fff;box-shadow:0 1px 0 #b9c6d8}
 #pad #hop svg{stroke:var(--red)}
 #pad svg{width:50%;height:50%;fill:none;stroke:var(--snow);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+#lives{display:flex;gap:6px;margin-top:8px}
+#lives svg{width:44px;height:40px;padding:4px;border-radius:14px;background:rgba(255,250,243,.92);transition:opacity .2s}
+#lives .off{opacity:.55;filter:grayscale(1)}
 </style>
 </head>
 <body>
@@ -76,7 +79,11 @@ button{font:inherit;color:inherit;border:0;pointer-events:auto;cursor:pointer;to
   </section>
 
   <section class="ui" id="hud" hidden>
-    <div class="row"><div><div id="score">0</div><div id="pom"><i></i><span id="pomn">0</span></div></div></div>
+    <div class="row"><div><div id="score">0</div><div id="pom"><i></i><span id="pomn">0</span></div>
+      <div id="lives" role="img" aria-label="Protections restantes : 2">
+        <svg id="lhat" viewBox="0 0 40 36"><path d="M8 25C7 11 13 7 20 7s13 4 12 18z" fill="#d3202b"/><circle cx="20" cy="6" r="4.5" fill="#d3202b"/><rect x="5" y="23" width="30" height="9" rx="4.5" fill="#a80f1b"/></svg>
+        <svg id="lscarf" viewBox="0 0 40 36"><path d="M22 14l4 19M17 15l-3 16" stroke="#a80f1b" stroke-width="7.5" stroke-linecap="round"/><rect x="4" y="6" width="32" height="11" rx="5.5" fill="#d3202b"/></svg>
+      </div></div></div>
     <div id="msg" role="status"></div>
   </section>
 
