@@ -178,7 +178,7 @@ scene.add(sky);
 const hemi = new T.HemisphereLight(0xffffff, 0xffffff, 1.4), sun = new T.DirectionalLight(0xffffff, 2.4);
  sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 5;
-Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 23, bottom: -23, near: 1, far: 95 });
+Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 29, bottom: -29, near: 1, far: 95 });
 scene.add(hemi, sun, sun.target);
 const SKIES = [ // jour, couchant, nuit
   { a: 0x0b57bd, b: 0x86c6f1, fog: 0xdceaf6, sun: 0xffebd0, si: 2.7, sky: 0xc3d8fb, gr: 0xa9b4cc, hi: 1.25, rim: .5, star: 0 },
@@ -546,7 +546,7 @@ function step(dt) {
       else if (z > .8 && !e.near) { e.near = true; if (e.t !== 'hole' && e.t !== 'log' && dx < e.w + .62 && safe <= 0) { bonus += 10; sfx.near(); say('Ouf ! +10'); } }
     }
   }
-  ents = ents.filter(e => { if (e.d < dist - 10 || (e.off && (e.t === 'pom' || e.t === 'hat'))) { drop(e); return false; } return true; });
+  ents = ents.filter(e => { if (e.d < dist - 17 || (e.off && (e.t === 'pom' || e.t === 'hat'))) { drop(e); return false; } return true; });
   if (run && !air && py > 0 && !onRamp) { air = true; vy = 0; spin = spun = 0; } // sorti du tremplin par le côté
   // poudreuse
   if (run && !air) { if (Math.abs(vx) > 2.5 && Math.random() < .7) spray(1, wx, .06, .15, 1.5, .06); if (!trail.length || dist - trail[0].d > .28) { trail.unshift({ d: dist, x: wx }); if (trail.length > TR) trail.pop(); } } else if (air && trail[0] && !trail[0].gap) trail.unshift({ d: dist, x: wx, gap: 1 });
@@ -579,7 +579,7 @@ function draw(dt) {
   // caméra : proche au menu, derrière le cochon en course
   // et vue plongeante de 3/4 arrière, qui regarde en avant dans la rivière
   camK += ((run ? 1 : 0) - camK) * Math.min(1, dt * 2.6); const k = camK * camK * (3 - 2 * camK), s = shake * shake * 1.5;
-  const yw = .24, pt = .74, D = 37, ah = 9, sy = Math.sin(yw), cy = Math.cos(yw);
+  const yw = .24, pt = .6, D = 36, ah = 3.6, sy = Math.sin(yw), cy = Math.cos(yw);
   // cadre à la fois le cochon et la rivière devant lui, le cochon ne quittant jamais l'image
   let a0 = wx * cy, a1 = a0; for (const d of [7, 14, 20]) { const u = mid(dist + d) * cy + d * sy; a0 = Math.min(a0, u); a1 = Math.max(a1, u); }
   const u0 = wx * cy, goal = (clamp((a0 + a1) / 2, u0 - 2.7, u0 + 2.7) - ah * sy) / cy;
@@ -588,7 +588,7 @@ function draw(dt) {
   const hi = [camX + Math.sin(yw) * Math.cos(pt) * D, Math.sin(pt) * D, -ah + Math.cos(yw) * Math.cos(pt) * D, camX, 0, -ah, 34], q = lo.map((v, i) => lerp(v, hi[i], k));
   cam.position.set(q[0] + rnd(-s, s), q[1] + rnd(-s, s), q[2]); cam.lookAt(q[3], q[4], q[5]); if (Math.abs(cam.fov - q[6]) > .01) { cam.fov = q[6]; cam.updateProjectionMatrix(); }
   scene.fog.near = lerp(45, 60, k); scene.fog.far = lerp(125, 150, k);
-  sun.target.position.set(camX, 0, -12); sun.position.set(camX - 30, 25, 2); flakes.position.set(camX, 0, k * -4);
+  sun.target.position.set(camX, 0, -15); sun.position.set(camX - 30, 25, -1); flakes.position.set(camX, 0, k * -4);
   if (state === 'run') { const h = score() + '|' + nPom; if (h !== hud) { hud = h; $('score').textContent = score(); $('pomn').textContent = nPom; } }
   if (skate) skate.gain.value = state === 'run' && !air ? .018 + Math.abs(vx) * .012 : 0;
   renderer.render(scene, cam);
