@@ -410,6 +410,7 @@ const scarfG = (() => { // écharpe nouée : deux tours de cou, un nœud, deux p
 looseScarf.clear(); mesh(scarfG, M.vc, looseScarf).position.y = -1;
 const squirrelG = (() => { // écureuil roux, tourné vers +z, pattes avant posées sur la boule
   const fur = 0xe07a36, dark = 0x9c4a20, cream = 0xffe9cf, p = [];
+  const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => new T.SphereGeometry(r, 11, 8).scale(sx, sy, sz).translate(x, y, z);   // allégé : ils sont nombreux
   p.push([ball(.27, 0, .52, 0, 1, 1.25, .95), fur], [ball(.2, 0, .5, .11, .9, 1.25, .8), cream], [ball(.3, 0, 1.04, .1, 1.08, .95, 1), fur]);
   for (const s of [-1, 1]) p.push([ball(.125, s * .1, .96, .31, 1, .85, .8), cream], [new T.ConeGeometry(.075, .2, 10).rotateZ(-s * .25).translate(s * .19, 1.34, .06), fur], [new T.ConeGeometry(.03, .13, 8).rotateZ(-s * .25).translate(s * .215, 1.46, .06), dark],
     [ball(.062, s * .13, 1.12, .345, 1, 1.2, .6), 0x140c0a], [ball(.02, s * .13 - .018, 1.15, .385), 0xffffff], [tube([[s * .2, .68, .08], [s * .3, .72, .3], [s * .24, .82, .52]], .055, 8, 8), fur], [ball(.07, s * .24, .82, .52), dark]);
@@ -430,9 +431,7 @@ const build = {
     return g;
   },
   skater() { const g = new T.Group(); mesh(G.skaterTree, M.vc, g); g.userData.legs = [-1, 1].map(s => { const l = new T.Group(); mesh(tube([[0, 0, 0], [s * .06, -.2, .06], [0, -.45, 0]], .055, 8), M.brown, l); mesh(G.boot, M.vc, l).position.y = -.68; l.position.set(s * .2, .68, 0); g.add(l); return l; }); for (const s of [-1, 1]) { mesh(ball(.07, s * .14, 1.42, .53, 1, 1.1, .5), M.white, g, false); mesh(ball(.04, s * .14, 1.42, .565, 1, 1.1, .6), M.black, g, false); } return g; },
-  ball() { const g = new T.Group(), m = mesh(uvs(new T.IcosahedronGeometry(.66, 6), 2, 2), M.snow, g); const p = m.geometry.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .035 * Math.sin(v.x * 9) * Math.cos(v.y * 8 + v.z * 7)); p.setXYZ(i, ...v); } m.geometry.computeVertexNormals(); for (let i = 0; i < 7; i++) { v.randomDirection().multiplyScalar(.64); const r = mesh(ball(.09), M.rock, m); r.position.copy(v); } m.position.y = .64; g.userData.roll = m;
-    const q = new T.Group(); mesh(squirrelG, M.vc, q); const legs = [-1, 1].map(s => { const l = mesh(pawG, M.vc, q); l.position.set(s * .13, .32, 0); return l; });
-    q.position.z = -1.2; q.scale.setScalar(1.45); g.add(q); g.userData.pal = q; g.userData.legs = legs; return g; },
+  ball() { const g = new T.Group(), m = mesh(uvs(new T.IcosahedronGeometry(.72, 6), 2, 2), M.snow, g); const p = m.geometry.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .035 * Math.sin(v.x * 9) * Math.cos(v.y * 8 + v.z * 7)); p.setXYZ(i, ...v); } m.geometry.computeVertexNormals(); for (let i = 0; i < 7; i++) { v.randomDirection().multiplyScalar(.7); const r = mesh(ball(.09), M.rock, m); r.position.copy(v); } m.position.y = .7; g.userData.roll = m; return g; },
   ramp() { const g = new T.Group(); mesh(G.ramp, M.snow, g); for (const [z, y] of [[.35, .16], [-.45, .44]]) { const a = mesh(arrowGeo, M.red, g, false); a.position.set(0, y, z); a.rotation.x = -Math.PI / 2 + .38; } return g; },
   pom() { return fuzzy(pomGeo, C.red, null, { len: .06, fu: 3, fv: 2, mat: M.red, n: 3 }); },
   hat() { return shine(copy(looseHat), 1.9); },
@@ -440,13 +439,41 @@ const build = {
 };
 // t: type, w/l: demi-largeur et demi-longueur du choc, h: hauteur à franchir
 const KIND = { rock: { w: .6, l: .5, h: 1.05 }, fir: { w: .55, l: .5, h: 2.2 }, log: { w: 2.8, l: .25, h: .5 }, hole: { h: .1 }, skater: { w: .5, l: .45, h: 2.6 }, ball: { w: .6, l: .5, h: 1.2 }, ramp: { w: .95, l: 1.2 }, pom: {}, hat: {}, scarf: {} };
-const NAMES = { rock: 'le rocher', fir: 'le sapin', log: 'le tronc', hole: 'le trou', skater: 'le sapin patineur', ball: "l'écureuil et sa boule" };
+const NAMES = { rock: 'le rocher', fir: 'le sapin', log: 'le tronc', hole: 'le trou', skater: 'le sapin patineur', ball: "la boule des écureuils" };
 let ents = []; const pool = {};
+/* Écureuils : de 2 à 4 par boule. Ils la poussent, puis filent vers les berges quand elle a pris de l'élan. */
+let pals = []; const palPool = [];
+function newPal() { const g = new T.Group(); mesh(squirrelG, M.vc, g); g.userData.legs = [-1, 1].map(s => { const l = mesh(pawG, M.vc, g); l.position.set(s * .13, .32, 0); return l; }); return g; }
+function gang(e) { // disposés en éventail derrière la boule
+  const n = 2 + (Math.random() * 3 | 0), fan = { 2: [-48, 48], 3: [-66, 0, 66], 4: [-82, -30, 30, 82] }[n];
+  fan.forEach((a, i) => { a *= Math.PI / 180; const m = palPool.pop() || newPal(), k = rnd(.74, .86); m.scale.setScalar(k); scene.add(m);
+    pals.push({ m, k, e, ox: Math.sin(a) * 1.08, od: Math.cos(a) * 1.08, a, x: e.x, d: e.d, ph: rnd(TAU), s: a ? Math.sign(a) : side(), v: rnd(4.2, 5.6), stop: rnd(1.3, 3), wait: i * .09, free: false }); });
+}
+const dropPal = p => { scene.remove(p.m); palPool.push(p.m); };
+function clearAll() { ents.forEach(drop); ents = []; pals.forEach(dropPal); pals = []; }
+function movePals(dt) {
+  for (const p of pals) {
+    if (!p.free) { p.x = p.e.x + p.ox / stretch(p.e.d); p.d = p.e.d + p.od; if (p.e.free || p.e.kick) p.free = true; continue; }
+    if ((p.wait -= dt) > 0) continue;
+    p.home = Math.abs(p.x) > edge(p.d, p.s) + p.stop; if (!p.home) { p.x += p.s * p.v * dt; p.d += .9 * dt; }
+  }
+  pals = pals.filter(p => p.d > dist - 17 || (dropPal(p), false));
+}
+function drawPals() {
+  const q = Math.floor(time * 12) / 12;   // stop-motion
+  for (const p of pals) {
+    const run = Math.sin(q * (p.free ? 21 : 13) + p.ph), ed = edge(p.d, p.s), out = Math.abs(p.x) - ed, turn = -Math.atan(slope(p.d));
+    const x = out > 0 ? bankX(out, p.d, Math.sign(p.x)) : riverX(p.d, p.x), y = out > 0 ? Math.max(0, bankH(out, p.d, Math.sign(p.x))) : 0;
+    p.m.position.set(x, y + Math.abs(run) * (p.home ? .22 : p.free ? .16 : .05), dist - p.d);
+    p.m.rotation.set(p.free ? 0 : .22, p.home ? .2 : p.free ? turn + p.s * 1.75 : turn - p.a * .8, run * .06);   // une fois à l'abri, ils sautillent en nous regardant
+    p.m.userData.legs[0].rotation.x = run * .9; p.m.userData.legs[1].rotation.x = -run * .9;
+  }
+}
 function put(t, x, d, o = {}) {
   const h = halfAt(d); if (t !== 'log') x = clamp(x, -h, h);
   const e = { t, x, d, d0: d, y: 0, ...KIND[t], ...o };
   e.m = t !== 'hole' && pool[t]?.length ? pool[t].pop() : build[t](o.w, o.l);
-  if (t === 'log') e.m.scale.x = (o.w || KIND.log.w) / KIND.log.w; e.m.rotation.set(0, 0, 0); e.m.visible = true; e.m.position.set(x, e.y, -999); scene.add(e.m); ents.push(e); return e;
+  if (t === 'log') e.m.scale.x = (o.w || KIND.log.w) / KIND.log.w; e.m.rotation.set(0, 0, 0); e.m.visible = true; e.m.position.set(x, e.y, -999); scene.add(e.m); ents.push(e); if (t === 'ball') { e.v = .5; e.go = 0; gang(e); } return e;
 }
 function drop(e) { scene.remove(e.m); if (e.t === 'hole') e.m.traverse(o => o.isMesh && o.geometry.dispose()); else (pool[e.t] ||= []).push(e.m); }
 const poms = (x, d, n, step = 1.5, y = .55) => { for (let i = 0; i < n; i++) put('pom', typeof x === 'function' ? x(i / (n - 1)) : x, d + i * step, { y: typeof y === 'function' ? y(i / (n - 1)) : y }); };
@@ -524,6 +551,7 @@ const sfx = {
   pom() { note(hz(76 + [0, 2, 4, 7, 9, 12, 14, 16][Math.min(combo, 7)]), now(), .28, .16, 'triangle'); }, jump() { note(280, now(), .22, .16, 'sine', 640); hiss(now(), .15, .12, 3000); },
   spin() { for (let i = 0; i < 4; i++) note(hz(79 + i * 4), now() + i * .05, .2, .09, 'triangle'); }, land() { hiss(now(), .16, .2, 1800); }, near() { note(hz(88), now(), .15, .07); },
   hit() { note(170, now(), .3, .4, 'sine', 50); hiss(now(), .25, .35, 700, 'lowpass'); oink(); }, splash() { hiss(now(), .6, .4, 900, 'bandpass'); note(300, now(), .3, .2, 'sine', 80); oink(); },
+  flee() { for (let i = 0; i < 4; i++) note(1500 + rnd(500), now() + i * .07, .06, .05, 'triangle', 2300); },
   hat() { [72, 76, 79, 84].forEach((n, i) => note(hz(n), now() + i * .07, .3, .14, 'triangle')); }
 };
 function oink() { const t = now() + .08; for (const o of [0, .17]) { note(330 - o * 300, t + o, .13, .13, 'sawtooth', 150); hiss(t + o, .1, .1, 900, 'bandpass'); } }
@@ -545,7 +573,7 @@ const score = () => Math.floor(dist) + bonus;
 const show = () => { $('menu').hidden = state !== 'menu'; $('hud').hidden = state !== 'run'; $('pausePanel').hidden = state !== 'pause'; $('over').hidden = state !== 'over'; $('pause').hidden = state !== 'run'; pad.hidden = state !== 'run'; $('tools').hidden = false; };
 function say(t) { const m = $('msg'); m.textContent = t; m.classList.remove('go'); void m.offsetWidth; m.classList.add('go'); }
 function start() {
-  audio(); ents.forEach(drop); ents = []; if (fly) { scene.remove(fly.m); fly = null; }
+  audio(); clearAll(); if (fly) { scene.remove(fly.m); fly = null; }
   dist = speed = px = vx = tx = py = vy = bonus = nPom = slow = safe = shake = spin = 0; combo = 0; air = false; hatOn = scarfOn = true; drawLives(); lastP = null; nextD = 26; hatAt = 0; trail.length = 0; dying = ''; if (chunks[0].d0 !== -26) layBanks(); wx = camX = 0;
   letGo(); half = WIDE; tight = false; slopes = wasDown = 0; speed = 4; state = 'run'; $('msg').textContent = ''; show(); spawn();
 }
@@ -631,7 +659,12 @@ function step(dt) {
   let onRamp = false;
   for (const e of ents) {
     if (e.t === 'skater' && !e.kick) { const o = e.x; e.x = Math.sin(time * e.sp + e.ph) * e.amp; e.dir = Math.sign(e.x - o); }
-    if (e.t === 'ball' && e.d - dist < 58 && !e.kick && state !== 'pause') { e.d -= 3.4 * dt; e.x += e.vx * dt; const h = halfAt(e.d) - .5; if (Math.abs(e.x) > h) { e.x = clamp(e.x, -h, h); e.vx *= -1; } }
+    if (e.t === 'ball' && !e.kick) { // lente au départ, elle accélère sous la poussée puis roule seule
+      const gap = e.d - dist; if (gap < 46) e.go += dt;
+      if (e.go > 0 && !e.free && (e.go > clamp(18 / speed, 1.3, 2.3) || gap < 14)) { e.free = true; if (run) sfx.flee(); }
+      if (e.go > 0) e.v = Math.min(5.5, e.v + (e.free ? 1.8 : 1.4) * dt);
+      e.d -= e.v * dt; if (e.free) e.x += e.vx * dt; const h = halfAt(e.d) - .5; if (Math.abs(e.x) > h) { e.x = clamp(e.x, -h, h); e.vx *= -1; }
+    }
     if (e.kick) { e.kick.y -= 18 * dt; e.x += e.kick.x * dt; e.y = Math.max(-3, e.y + e.kick.y * dt); e.d += speed * dt * .7 + 3 * dt; e.m.rotation.z -= e.kick.x * dt; }
     if (run && isLife(e) && !e.told && e.d - dist < 30) { e.told = true; say(e.t === 'hat' ? 'Attrape le bonnet !' : "Attrape l'écharpe !"); }
     if (Math.abs(e.d - dist) > 9) continue;
@@ -649,6 +682,7 @@ function step(dt) {
   }
   ents = ents.filter(e => { if (e.d < dist - 17 || (e.off && (e.t === 'pom' || e.t === 'hat' || e.t === 'scarf'))) { drop(e); return false; } return true; });
   if (run && !air && py > 0 && !onRamp) { air = true; vy = 0; spin = spun = 0; } // sorti du tremplin par le côté
+  movePals(dt);
   // poudreuse
   if (run && !air) { if (Math.abs(vx) > 2.5 && Math.random() < .7) spray(1, wx, .06, .15, 1.5, .06); if (!trail.length || dist - trail[0].d > .28) { trail.unshift({ d: dist, x: wx }); if (trail.length > TR) trail.pop(); } } else if (air && trail[0] && !trail[0].gap) trail.unshift({ d: dist, x: wx, gap: 1 });
   if (trail.length > TR) trail.length = TR;
@@ -666,12 +700,10 @@ function draw(dt) {
   for (const e of ents) {
     e.m.position.set(riverX(e.d, e.x), e.y, dist - e.d); const turn = -Math.atan(slope(e.d)); if (!e.kick) e.m.rotation.y = e.t === 'scarf' ? 0 : turn;
     if (e.t === 'pom') { e.m.position.y += .06 * Math.sin(time * 5 + e.d); e.m.rotation.y = time * 2; } else if (isLife(e)) { const u = e.m.userData; u.it.position.y = .35 + .12 * Math.sin(time * 4); u.it.rotation.y = e.t === 'hat' ? time * 2 : .24 + .4 * Math.sin(time * 2.2); u.ring.scale.setScalar(1 + .14 * Math.sin(time * 6)); }
-    else if (e.t === 'ball') { // l'écureuil court derrière sa boule, animé à 12 images/seconde
-      const u = e.m.userData, q = Math.floor(time * 12) / 12, w = Math.sin(q * 15 + e.d0); u.roll.rotation.x = -e.d * 1.4;
-      u.legs[0].rotation.x = w * .9; u.legs[1].rotation.x = -w * .9; u.pal.position.y = Math.abs(w) * .09; u.pal.rotation.set(.1, 0, w * .07); if (!e.kick) e.m.rotation.y = turn + Math.atan2(e.vx, 4);
-    }
+    else if (e.t === 'ball') e.m.userData.roll.rotation.x = -e.d * 1.4;
     else if (e.t === 'skater' && !e.kick) { const q = Math.floor(time * 12) / 12, w = Math.sin(q * 7 + e.ph); e.m.userData.legs[0].rotation.set(w * .5, 0, -.1); e.m.userData.legs[1].rotation.set(-w * .5, 0, .1); e.m.rotation.y = turn + (e.dir || 0) * .6; e.m.rotation.z = -.09 * (e.dir || 0) + w * .04; }
   }
+  drawPals();
   // cochon : pose à 12 images/seconde, comme en stop-motion
   poseT += dt; if (poseT > 1 / 12) { poseT %= 1 / 12; pig.pose(menu ? 'menu' : fall ? 'fall' : spun ? 'spin' : air ? 'air' : 'skate', time * (run ? .8 + speed / 28 : 1), clamp(vx * .055, -.4, .4)); uBoil.value.set(rnd(.02), rnd(.02)); }
   const want = menu ? -.35 : fall ? .3 : Math.PI - head; yaw += (want - yaw) * Math.min(1, dt * (fall ? 6 : 5));
@@ -708,5 +740,5 @@ function frame(t) {
 yaw = -.35; pig.pose('menu', 0, 0); sizeObs.observe($('game')); resize(); $('load').hidden = true; show(); requestAnimationFrame(frame);
 
 // accès réservé aux essais automatiques (index.html#test)
-if (location.hash === '#test') window.jeu = { get s() { return { state, half, wx, dist, px, py, air, spun, hatOn, scarfOn, nPom, off: new V3(wx, .9 + hill(dist), 0).project(cam).x, score: score(), speed, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ents: ents.filter(e => !e.off).map(e => ({ t: e.t, x: e.x, z: e.d - dist, w: e.w, l: e.l, h: e.h, fx: e.t === 'skater' ? Math.sin((time + Math.max(0, e.d - dist) / speed) * e.sp + e.ph) * e.amp : e.x })) }; }, start, jump, step, draw, go(x) { tx = x; }, hurt() { safe = 0; hit({ t: 'rock', x: px + 1 }); }, item(t, x = px, a = 4) { put(t, x, dist + a, { y: t === 'ball' ? 0 : .55, vx: .3 }); }, warp(d) { ents.forEach(drop); ents = []; dist = d; nextD = d + 14; chunks.forEach((c, i) => dress(c, d + i * CH - 26)); trail.length = 0; spawn(); }, god() { safe = 1e9; } };
+if (location.hash === '#test') window.jeu = { get s() { return { state, half, wx, dist, px, py, air, spun, hatOn, scarfOn, nPom, off: new V3(wx, .9 + hill(dist), 0).project(cam).x, score: score(), speed, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pals: pals.map(p => [p.free, !!p.home, +(p.d - dist).toFixed(1), +p.x.toFixed(1)]), ents: ents.filter(e => !e.off).map(e => ({ t: e.t, x: e.x, z: e.d - dist, w: e.w, l: e.l, h: e.h, fx: e.t === 'skater' ? Math.sin((time + Math.max(0, e.d - dist) / speed) * e.sp + e.ph) * e.amp : e.x })) }; }, start, jump, step, draw, go(x) { tx = x; }, hurt() { safe = 0; hit({ t: 'rock', x: px + 1 }); }, item(t, x = px, a = 4) { put(t, x, dist + a, { y: t === 'ball' ? 0 : .55, vx: .3 }); }, warp(d) { clearAll(); dist = d; nextD = d + 14; chunks.forEach((c, i) => dress(c, d + i * CH - 26)); trail.length = 0; spawn(); }, god() { safe = 1e9; } };
 }
