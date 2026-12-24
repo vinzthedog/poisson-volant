@@ -44,6 +44,8 @@ body{background:linear-gradient(#ff8f6b,#1679b5 45%,#0b3f78)}
 #ov button:active{transform:translateY(3px);box-shadow:0 1px 0 #103d70}
 #snd{position:fixed;top:10px;right:10px;width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.45);color:#7a2f2a;display:grid;place-items:center;cursor:pointer;padding:0}
 #snd svg{width:28px;height:28px}
+#gear{position:fixed;top:10px;width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.45);color:#7a2f2a;display:grid;place-items:center;cursor:pointer;padding:0}#gear svg{width:28px;height:28px}#gear[hidden]{display:none}
+.setl{display:flex;flex-direction:column;gap:9px;margin:8px 0 10px;text-align:left}.setl label,.setl .row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px}.setl .seg{margin:0}.setl .seg button{padding:2px 12px}.setl label{display:grid;grid-template-columns:1fr auto;row-gap:0}.setl input[type=range]{grid-column:1/3;width:100%;margin:0;accent-color:#ef6a4c;height:26px}.setl small{display:block;font-size:13px;opacity:.75;margin-top:-8px}.setl .row>span{flex:1;line-height:1.15}.setl .lang{display:flex;flex-direction:column;gap:6px;font-size:17px}.setl .lang .seg{justify-content:space-between;gap:4px}.setl .lang .seg button{flex:1;padding:2px 4px;font-size:14px;min-width:0}.setl label .v{grid-row:1;grid-column:2}.setl .row .seg button{min-height:30px;padding:0 12px;font-size:14px}.setl .v{min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
 #snd .off,#snd.mute .on{display:none}#snd.mute .off{display:block}#snd.soft .w2{display:none}
 #pz{position:fixed;top:10px;width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.45);color:#7a2f2a;display:grid;place-items:center;cursor:pointer;padding:0}
 #pz[hidden]{display:none}#pz svg{width:24px;height:24px}#pz .pl,#pz.on .ps{display:none}#pz.on .pl{display:block}
@@ -116,27 +118,154 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="ov" role="status"></div>
 <button id="snd" aria-label="Activer ou couper le son"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" stroke="none"/><g class="on" fill="none"><path d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></g><g class="off" fill="none"><path d="M16 9l5 6M21 9l-5 6"/></g></svg></button>
 <div id="vtip" aria-hidden="true"></div>
+<button id="gear" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <button id="pz" hidden aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><g class="ps"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></g><path class="pl" d="M8 5.5v13l11-6.5z"/></svg></button>
 <script>
 {
+/* ---------- langues : le jeu est écrit en français, ces phrases sont remplacées à l'affichage ---------- */
+const LANGS=[['fr','Français'],['en','English'],['es','Español']];
+let LANG=(()=>{try{const l=localStorage.getItem('pv-lang');if(l&&LANGS.some(a=>a[0]===l))return l}catch(e){}const n=(navigator.language||'fr').slice(0,2).toLowerCase();return LANGS.some(a=>a[0]===n)?n:'en'})();
+document.documentElement.lang=LANG;
+const TRD=[ /* [français, anglais, espagnol] */
+['Contre la coque d\'un bateau','Hit a boat hull','Contra el casco de un barco'],
+['Contre la banderole de l\'avion','Hit the plane\'s banner','Contra la pancarta de la avioneta'],
+['Accroché au treuil de l\'hélicoptère','Caught on the helicopter winch','Enganchado al cabrestante del helicóptero'],
+['Assommé par l\'ours polaire','Knocked out by the polar bear','Noqueado por el oso polar'],
+['Piqué par une méduse','Stung by a jellyfish','Picado por una medusa'],['Contre le corail','Hit the coral','Contra el coral'],
+['Attrapé par une mouette','Caught by a seagull','Atrapado por una gaviota'],['Contre une baleine','Hit a whale','Contra una ballena'],
+['Percuté par un jet-ski','Hit by a jet ski','Arrollado por una moto de agua'],['Pris dans le filet du chalutier','Caught in the trawler\'s net','Atrapado en la red del arrastrero'],
+['Contre un plongeur','Hit a diver','Contra un buceador'],['Contre une tortue','Hit a turtle','Contra una tortuga'],['Contre le récif','Hit the reef','Contra el arrecife'],
+['Croqué par le requin','Eaten by the shark','Devorado por el tiburón'],['Percuté par un dauphin','Hit by a dolphin','Golpeado por un delfín'],
+['Pris dans le banc de poissons','Caught in the school of fish','Atrapado en el banco de peces'],['Piqué par le poisson-globe','Stung by the pufferfish','Picado por el pez globo'],
+['Emmêlé dans le kelp','Tangled in the kelp','Enredado en el kelp'],['Percuté par un surfeur','Hit by a surfer','Arrollado por un surfista'],
+['Contre le rocher','Hit the rock','Contra la roca'],['Pris dans le cordage de la bouée','Caught in the buoy\'s rope','Atrapado en la cuerda de la boya'],
+['Attrapé par un fou de Bassan','Caught by a gannet','Atrapado por un alcatraz'],['Contre un sous-marin','Hit a submarine','Contra un submarino'],
+['Percuté par une raie manta','Hit by a manta ray','Golpeado por una mantarraya'],['Mordu par un barracuda','Bitten by a barracuda','Mordido por una barracuda'],
+['Contre un iceberg','Hit an iceberg','Contra un iceberg'],['Contre un bloc de glace','Hit a block of ice','Contra un bloque de hielo'],
+['Percuté par un manchot','Hit by a penguin','Golpeado por un pingüino'],['Bousculé par un phoque','Bumped by a seal','Empujado por una foca'],
+['Embroché par un narval','Skewered by a narwhal','Ensartado por un narval'],['Contre un paddle','Hit a paddleboard','Contra una tabla de paddle'],
+['Emporté par la vague géante','Swept away by the giant wave','Arrastrado por la ola gigante'],['Attrapé par la pieuvre','Caught by the octopus','Atrapado por el pulpo'],
+['Contre le catamaran','Hit the catamaran','Contra el catamarán'],['Bousculé par un morse','Bumped by a walrus','Empujado por una morsa'],
+['Percuté par un béluga','Hit by a beluga','Golpeado por una beluga'],['Contre le plafond de glace','Hit the ice ceiling','Contra el techo de hielo'],
+['Contre le brise-glace','Hit the icebreaker','Contra el rompehielos'],['Touché par un bloc de glace','Hit by a chunk of ice','Alcanzado por un bloque de hielo'],
+['Attrapé par les pirates','Caught by the pirates','Atrapado por los piratas'],['Pris dans la corde du parachute','Caught in the parasail rope','Atrapado en la cuerda del paracaídas'],
+['Contre le ponton','Hit the pier','Contra el muelle'],['Bousculé par une otarie','Bumped by a sea lion','Empujado por un león marino'],
+['Percuté par une orque','Hit by an orca','Golpeado por una orca'],['Sous la coque du ferry','Under the ferry\'s hull','Bajo el casco del ferry'],
+['Contre un phoque','Hit a seal','Contra una foca'],['Pris dans un filet abandonné','Caught in an abandoned net','Atrapado en una red abandonada'],
+['Coup de pagaie de la pirogue','Whacked by the canoe paddle','Golpe de remo de la piragua'],['Mordu par une murène','Bitten by a moray eel','Mordido por una morena'],
+['Brûlé par le volcan','Burned by the volcano','Quemado por el volcán'],['Touché par une bombe volcanique','Hit by a lava bomb','Alcanzado por una bomba volcánica'],
+['Écrasé par une baleine à bosse','Crushed by a humpback whale','Aplastado por una ballena jorobada'],
+/* écrans */
+['Sous l\'eau, le froid vous ralentit : sautez pour vous réchauffer !','Underwater, the cold slows you down: jump to warm up!','Bajo el agua, el frío te frena: ¡salta para calentarte!'],
+['De nuit, seules les perles font avancer !','At night, only pearls move you forward!','¡De noche, solo las perlas te hacen avanzar!'],
+['Atteignez le niveau 10 d\'un chapitre pour débloquer le suivant','Reach level 10 in a chapter to unlock the next one','Alcanza el nivel 10 de un capítulo para desbloquear el siguiente'],
+['Obtenez 2 étoiles dans les 4 premiers chapitres pour débloquer la Banquise','Get 2 stars in the first 4 chapters to unlock the Ice Floe','Consigue 2 estrellas en los 4 primeros capítulos para desbloquear la Banquisa'],
+['Obtenez 3 étoiles à chaque chapitre de nuit','Get 3 stars in every night chapter','Consigue 3 estrellas en cada capítulo nocturno'],
+['Obtenez 3 étoiles à chaque chapitre pour débloquer de nouveaux niveaux','Get 3 stars in every chapter to unlock new levels','Consigue 3 estrellas en cada capítulo para desbloquear nuevos niveles'],
+['Bravo, vous avez terminé toutes les nuits !','Well done, you finished every night!','¡Bravo, has terminado todas las noches!'],
+['Les chapitres de nuit sont débloqués','Night chapters are unlocked','Los capítulos nocturnos están desbloqueados'],
+['Les 4 chapitres ont leurs 3 étoiles ! La nuit tombe sur l\'océan… de nouvelles étoiles sont à gagner.','All 4 chapters have 3 stars! Night falls on the ocean… new stars are waiting.','¡Los 4 capítulos tienen sus 3 estrellas! Cae la noche sobre el océano… hay nuevas estrellas por ganar.'],
+['Toutes les nuits sont terminées, bravo !','All nights complete, well done!','¡Todas las noches completadas, bravo!'],
+['Vous aimez le jeu ? Mettez-le sur votre écran d\'accueil','Like the game? Put it on your home screen','¿Te gusta el juego? Ponlo en tu pantalla de inicio'],
+['Rejouer le chapitre ','Replay chapter ','Volver a jugar el capítulo '],['Rejouer','Play again','Jugar otra vez'],['Découvrir la nuit','Discover the night','Descubrir la noche'],
+['Nouveau record !','New record!','¡Nuevo récord!'],['Record : ','Best: ','Récord: '],['Félicitations !','Congratulations!','¡Felicidades!'],['Bravo !','Well done!','¡Bravo!'],['Perdu !','Game over!','¡Perdiste!'],
+['C\'est parti !','Let\'s go!','¡Vamos!'],['Reprendre','Resume','Continuar'],['Recommencer','Restart','Reiniciar'],['Menu','Menu','Menú'],['Pause','Pause','Pausa'],
+['Tournez votre téléphone','Turn your phone','Gira tu teléfono'],['à la verticale pour jouer','upright to play','en vertical para jugar'],
+['Activer ou couper le son','Turn sound on or off','Activar o silenciar el sonido'],['Son coupé','Sound off','Sonido desactivado'],['Son activé','Sound on','Sonido activado'],[' — toucher pour changer',' — tap to change',' — toca para cambiar'],
+['Jeu Splash Fish','Splash Fish game','Juego Splash Fish'],
+/* nuit, chapitres */
+['Aurore boréale','Northern lights','Aurora boreal'],['Crépuscule','Dusk','Crepúsculo'],['Orage','Thunderstorm','Tormenta'],
+['☀ Jour','☀ Day','☀ Día'],['☾ Nuit','☾ Night','☾ Noche'],['Jour ou nuit','Day or night','Día o noche'],
+['3 étoiles sur 3','3 stars out of 3','3 estrellas de 3'],[' étoiles sur 3',' stars out of 3',' estrellas de 3'],[' étoile sur 3',' star out of 3',' estrella de 3'],
+[' étoiles gagnées',' stars earned',' estrellas ganadas'],[' étoile gagnée',' star earned',' estrella ganada'],
+[', verrouillé',', locked',', bloqueado'],[' de nuit',' at night',' de noche'],[' terminé',' complete',' completado'],
+['Chapitre suivant débloqué !','Next chapter unlocked!','¡Siguiente capítulo desbloqueado!'],['La Banquise est débloquée !','The Ice Floe is unlocked!','¡La Banquisa está desbloqueada!'],
+['La nuit est débloquée !','Night is unlocked!','¡La noche está desbloqueada!'],['Continuez pour le record !','Keep going for the record!','¡Sigue a por el récord!'],
+['Première étoile !','First star!','¡Primera estrella!'],['Deuxième étoile !','Second star!','¡Segunda estrella!'],
+['Blizzard !','Blizzard!','¡Ventisca!'],['Tempête !','Storm!','¡Tormenta!'],['Dernière vie !','Last life!','¡Última vida!'],
+['Caraïbes','Caribbean','Caribe'],['Californie','California','California'],['Bretagne','Brittany','Bretaña'],['Hawaï','Hawaii','Hawái'],['Banquise','Ice Floe','Banquisa'],
+['Chapitre','Chapter','Capítulo'],['Niveau','Level','Nivel'],[' — niveau ',' — level ',' — nivel '],['niv. ','lv. ','niv. '],['Nuit','Night','Noche'],
+[' · série ×',' · streak ×',' · racha ×'],['Série ×','Streak ×','Racha ×'],[' obstacle',' obstacle',' obstáculo'],[' perle',' pearl',' perla'],['Score','Score','Puntos'],
+['Plonger','Dive','Bucear'],['Sauter','Jump','Saltar'],['EXPÉDITION POLAIRE','POLAR EXPEDITION','EXPEDICIÓN POLAR'],['SECOURS','RESCUE','RESCATE'],
+['Glaces Coco','Coco Ice Cream','Helados Coco'],['Vive la plage !','Beach life!','¡Viva la playa!'],['Hot-dogs & Glaces','Hot dogs & Ice cream','Perritos y helados'],['Malibu Fête','Malibu Party','Fiesta Malibú'],
+/* compte et classement */
+['Votre e-mail sert seulement à vous reconnecter : personne d\'autre ne le voit. Seul votre pseudo apparaît au classement. Le jeu enregistre vos parties (score, durée, niveaux) pour être amélioré.','Your email is only used to sign you back in: nobody else sees it. Only your nickname appears on the leaderboard. The game records your games (score, length, levels) to improve.','Tu correo solo sirve para volver a conectarte: nadie más lo ve. Solo tu apodo aparece en la clasificación. El juego registra tus partidas (puntos, duración, niveles) para mejorar.'],
+['Connectez-vous pour sauvegarder votre progression et entrer au classement.','Sign in to save your progress and join the leaderboard.','Inicia sesión para guardar tu progreso y entrar en la clasificación.'],
+['C\'est le nom que les autres joueurs verront au classement.','This is the name other players will see on the leaderboard.','Es el nombre que verán los demás jugadores en la clasificación.'],
+['Compte créé, mais il doit être confirmé par e-mail (réglage « Confirm email » à désactiver dans Supabase).','Account created, but it must be confirmed by email (turn off “Confirm email” in Supabase).','Cuenta creada, pero debe confirmarse por correo (desactiva «Confirm email» en Supabase).'],
+['Un compte existe déjà avec cet e-mail : choisissez « J\'ai un compte ».','An account already exists with this email: choose “I have an account”.','Ya existe una cuenta con este correo: elige «Tengo una cuenta».'],
+['Ce pseudo est déjà pris, choisissez-en un autre.','This nickname is taken, choose another one.','Este apodo ya está ocupado, elige otro.'],
+['Pseudo invalide : 3 à 16 lettres ou chiffres.','Invalid nickname: 3 to 16 letters or digits.','Apodo no válido: de 3 a 16 letras o cifras.'],
+['Pseudo : 3 à 16 lettres ou chiffres.','Nickname: 3 to 16 letters or digits.','Apodo: de 3 a 16 letras o cifras.'],
+['Mot de passe trop court : 6 caractères minimum.','Password too short: 6 characters minimum.','Contraseña demasiado corta: mínimo 6 caracteres.'],
+['Mot de passe : 6 caractères minimum.','Password: 6 characters minimum.','Contraseña: mínimo 6 caracteres.'],
+['Pas de connexion internet. Réessayez.','No internet connection. Try again.','Sin conexión a internet. Inténtalo de nuevo.'],
+['Trop d\'essais : patientez une minute.','Too many tries: wait a minute.','Demasiados intentos: espera un minuto.'],['Adresse e-mail invalide.','Invalid email address.','Correo electrónico no válido.'],
+['Mot de passe (6 caractères minimum)','Password (6 characters minimum)','Contraseña (mínimo 6 caracteres)'],['Pseudo (3 à 16 caractères)','Nickname (3 to 16 characters)','Apodo (de 3 a 16 caracteres)'],
+['Jouer sans compte pour l\'instant','Play without an account for now','Jugar sin cuenta por ahora'],['Type de connexion','Sign-in type','Tipo de conexión'],
+['J\'ai un compte','I have an account','Tengo una cuenta'],['Nouveau joueur','New player','Jugador nuevo'],['Créer mon compte','Create my account','Crear mi cuenta'],
+['Adresse e-mail','Email address','Correo electrónico'],['Mot de passe','Password','Contraseña'],['Votre pseudo','Your nickname','Tu apodo'],['Pseudo','Nickname','Apodo'],
+['Un instant…','One moment…','Un momento…'],['Valider','OK','Aceptar'],['Connexion…','Connecting…','Conectando…'],
+['Classement indisponible (pas de connexion ?).','Leaderboard unavailable (no connection?).','Clasificación no disponible (¿sin conexión?).'],
+['Pas encore de score ici. Soyez le premier !','No scores here yet. Be the first!','Aún no hay puntuaciones. ¡Sé el primero!'],['Chargement…','Loading…','Cargando…'],
+['Meilleur score de chaque joueur','Best score of each player','Mejor puntuación de cada jugador'],[' joueurs, faites glisser la liste',' players, scroll the list',' jugadores, desliza la lista'],
+['. Connecté : ','. Signed in: ','. Conectado: '],['Se déconnecter','Sign out','Cerrar sesión'],['Se connecter','Sign in','Iniciar sesión'],['Classement','Leaderboard','Clasificación'],['Retour','Back','Volver'],
+/* tutoriel écran d'accueil */
+['Ajoutez l\'icône du poisson sur votre écran d\'accueil : le jeu s\'ouvrira en un geste, en plein écran, comme une vraie application.','Add the fish icon to your home screen: the game will open in one tap, full screen, like a real app.','Añade el icono del pez a tu pantalla de inicio: el juego se abrirá con un toque, a pantalla completa, como una app de verdad.'],
+['Ouvrez ce jeu sur votre téléphone, puis revenez ici : le tutoriel vous montrera comment faire.','Open this game on your phone, then come back here: the tutorial will show you how.','Abre este juego en tu teléfono y vuelve aquí: el tutorial te enseñará cómo hacerlo.'],
+['En bas de Safari, touchez le bouton <strong>Partager</strong>.','At the bottom of Safari, tap the <strong>Share</strong> button.','Abajo en Safari, toca el botón <strong>Compartir</strong>.'],
+['Faites glisser vers le bas, puis touchez <strong>Sur l\'écran d\'accueil</strong>.','Scroll down, then tap <strong>Add to Home Screen</strong>.','Desliza hacia abajo y toca <strong>Añadir a pantalla de inicio</strong>.'],
+['Touchez <strong>Ajouter</strong>, en haut à droite.','Tap <strong>Add</strong>, top right.','Toca <strong>Añadir</strong>, arriba a la derecha.'],
+['Dans Chrome, touchez les <strong>3 petits points</strong>, en haut à droite.','In Chrome, tap the <strong>3 dots</strong>, top right.','En Chrome, toca los <strong>3 puntitos</strong>, arriba a la derecha.'],
+['Touchez <strong>Ajouter à l\'écran d\'accueil</strong> (ou <strong>Installer l\'application</strong>).','Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).','Toca <strong>Añadir a pantalla de inicio</strong> (o <strong>Instalar aplicación</strong>).'],
+['Touchez <strong>Ajouter</strong> (ou <strong>Installer</strong>).','Tap <strong>Add</strong> (or <strong>Install</strong>).','Toca <strong>Añadir</strong> (o <strong>Instalar</strong>).'],
+['Touchez simplement ce bouton :','Just tap this button:','Solo toca este botón:'],['Sinon, faites comme ceci :','Otherwise, do this:','Si no, haz esto:'],
+['Ajouter le jeu sur l\'écran d\'accueil','Add the game to your home screen','Añadir el juego a la pantalla de inicio'],
+['Ajouter à l\'écran d\'accueil','Add to Home screen','Añadir a pantalla de inicio'],['Sur l\'écran d\'accueil','Add to Home Screen','Añadir a pantalla de inicio'],
+['Ajouter aux favoris','Add to Favorites','Añadir a favoritos'],['Rechercher dans la page','Find on Page','Buscar en la página'],['Téléchargements','Downloads','Descargas'],['Favoris','Bookmarks','Favoritos'],
+['Installer le jeu','Install the game','Instalar el juego'],['Sur votre téléphone','On your phone','En tu teléfono'],['C\'est compris !','Got it!','¡Entendido!'],
+['Annuler','Cancel','Cancelar'],['Ajouter','Add','Añadir'],
+/* réglages */
+['Sauter à gauche, plonger à droite','Jump on the left, dive on the right','Saltar a la izquierda, bucear a la derecha'],
+['Image un peu moins fine, le jeu consomme moins','Slightly less sharp image, uses less power','Imagen algo menos nítida, gasta menos batería'],
+['Effets sonores','Sound effects','Efectos de sonido'],['Musique','Music','Música'],['Vibrations','Vibration','Vibración'],['Mode gaucher','Left-handed mode','Modo zurdo'],
+['Économie de batterie','Battery saver','Ahorro de batería'],['Langue','Language','Idioma'],['Réglages','Settings','Ajustes'],['>Oui</button>','>On</button>','>Sí</button>'],['>Non</button>','>Off</button>','>No</button>'],
+['Revoir le tutoriel « Ajouter à l\'écran d\'accueil »','Show the “Add to home screen” tutorial','Ver el tutorial «Añadir a pantalla de inicio»'],
+];
+const TRX=[[/Encore (\d+) vies/g,'$1 lives left','Quedan $1 vidas']];
+const TRS=TRD.slice().sort((a,b)=>b[0].length-a[0].length),TRC=new Map();
+function tr(s){if(LANG==='fr'||typeof s!=='string'||!s)return s;const k=LANG+s;let r=TRC.get(k);if(r!==undefined)return r;
+  const i=LANG==='en'?1:2;r=s;for(const x of TRX)r=r.replace(x[0],x[i]);
+  for(const e of TRS)if(r.includes(e[0]))r=r.split(e[0]).join(e[i]);
+  if(TRC.size>3000)TRC.clear();TRC.set(k,r);return r}
+{const P=CanvasRenderingContext2D.prototype;for(const m of['fillText','strokeText','measureText']){const f=P[m];P[m]=function(t,...a){return f.call(this,typeof t==='string'?tr(t):t,...a)}}
+ const D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+ const ovEl=document.getElementById('ov');Object.defineProperty(ovEl,'innerHTML',{get(){return D.get.call(this)},set(v){D.set.call(this,tr(v))}})}
+const STATIC=[...document.querySelectorAll('#rot div,[aria-label]')].map(el=>[el,el.closest('#rot')?el.innerHTML:null,el.getAttribute('aria-label')]);
+function trStatic(){document.documentElement.lang=LANG;for(const[el,h,a]of STATIC){if(h!=null)el.innerHTML=tr(h);if(a&&el.id!=='snd'&&el.id!=='pz')el.setAttribute('aria-label',tr(a))}}
+trStatic();
 const cv=document.getElementById('c'),ov=document.getElementById('ov');let ctx=cv.getContext('2d'); /* « let » : la nuit, les obstacles sont dessinés sur un calque à part */
 const SURF=330,FLOOR=650,VH=800;
 let W,H,S,VW,dpr,GW,OX=0,WV=500,TOP=0,rot=false,DPRMAX=2.5,PFT=0,PFN=0; /* DPRMAX baisse tout seul si le téléphone a du mal à suivre */
 /* jeu en format vertical uniquement : sur un écran large on affiche une colonne verticale, sur un téléphone couché on demande de le redresser */
 function resize(){
-  dpr=Math.min(devicePixelRatio||1,DPRMAX);W=innerWidth;H=innerHeight;
+  dpr=Math.min(devicePixelRatio||1,SET.eco?1.5:DPRMAX);W=innerWidth;H=innerHeight;
   rot=matchMedia('(pointer:coarse)').matches&&W>H;
   GW=Math.min(W,Math.round(H*.62));OX=Math.round((W-GW)/2);
   cv.width=Math.round(GW*dpr);cv.height=Math.round(H*dpr);cv.style.width=GW+'px';cv.style.height=H+'px';cv.style.left=OX+'px';
   S=H/VH;VW=GW/S;
-  const sb=document.getElementById('snd');if(sb)sb.style.right=(OX+10)+'px';const vt=document.getElementById('vtip');if(vt)vt.style.right=(OX+8)+'px';const pzb=document.getElementById('pz');if(pzb)pzb.style.right=(OX+66)+'px';
+  const sb=document.getElementById('snd');if(sb)sb.style.right=(OX+10)+'px';const gb=document.getElementById('gear');if(gb)gb.style.left=(OX+10)+'px';const vt=document.getElementById('vtip');if(vt)vt.style.right=(OX+8)+'px';const pzb=document.getElementById('pz');if(pzb)pzb.style.right=(OX+66)+'px';
   document.getElementById('rot').hidden=!rot;
   if(rot&&st&&st.mode==='play'){st.paused=true;showOv()}
 }
 addEventListener('resize',resize);
 
 let best=0,snd=true;
-let vol=2; /* 2 = fort, 1 = doux, 0 = coupé */
+let vol=2; /* 2 = son activé, 0 = coupé (bouton en haut à droite) */
+const SET={mus:70,fx:100,vib:1,left:0,eco:0}; /* réglages, gardés sur le téléphone */
+try{const o=JSON.parse(localStorage.getItem('pv-set')||'null');if(o)Object.assign(SET,o);else if(localStorage.getItem('pv-vol')==='1'){SET.mus=40;SET.fx=40}}catch(e){}
+function saveSet(){try{localStorage.setItem('pv-set',JSON.stringify(SET))}catch(e){}}
+function vib(ms){try{SET.vib&&navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 /* décors : 1 Caraïbes, 2 Californie, 3 Bretagne, 4 Hawaï, 5 Banquise — ordre dans le menu : Caraïbes, Californie, Hawaï, Bretagne, Banquise */
 const ORD=[0,1,2,4,3,5],POS=ORD; /* position → décor, et décor → position (l'échange 3↔4 est sa propre inverse) ; 5 = Banquise */
 let unl=1; /* dernière position débloquée */
@@ -153,7 +282,7 @@ unl=unlOf();
 function saveStars(){try{localStorage.setItem('pv-stars',JSON.stringify(SV.d));localStorage.setItem('pv-stars2',JSON.stringify(SV.n));localStorage.setItem('pv-night',NIGHT?'1':'0')}catch(e){}}
 function giveStars(n){const S=SS(),b=unl;if(n>S[st.ch]){S[st.ch]=n;saveStars();netProgress()}unl=unlOf();if(b<5&&unl>=5)st.iceNew=true}
 function setNight(on){NIGHT=on;saveStars();unl=unlOf();if(POS[st.ch]>unl)st.ch=ORD[1];st.fadeIn=st.t;theme()}
-try{best=+localStorage.getItem('pv-best')||0;const v=localStorage.getItem('pv-vol');vol=v!=null?+v:localStorage.getItem('pv-snd')==='0'?0:2;snd=vol>0}catch(e){}
+try{best=+localStorage.getItem('pv-best')||0;const v=localStorage.getItem('pv-vol');vol=v!=null?(+v?2:0):localStorage.getItem('pv-snd')==='0'?0:2;snd=vol>0}catch(e){}
 
 const R=(a,b)=>a+Math.random()*(b-a);
 const m=(a,n)=>((a%n)+n)%n;
@@ -190,21 +319,24 @@ function audio(){
     try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
     const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);
     master=ac.createGain();master.gain.value=VOLS[vol];master.connect(comp);
+    musG=ac.createGain();fxG=ac.createGain();musG.connect(master);fxG.connect(master);BUS=fxG;volSet();
     startAmb();nextNote=ac.currentTime+.1;setInterval(sched,60);
   }
   if(ac.state!=='running')ac.resume().catch(()=>{});
   try{const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}
 }
-const VOLS=[0,.4,1.1],VNAME=['Son coupé','Son doux','Son fort'];
+const VOLS=[0,1,1],VNAME=['Son coupé','Son activé','Son activé'];
+let musG=null,fxG=null,BUS=null; /* musique et bruitages passent par deux réglages de volume séparés */
+function volSet(){if(!ac||!musG)return;musG.gain.setTargetAtTime(SET.mus/100*1.1,ac.currentTime,.05);fxG.gain.setTargetAtTime(SET.fx/100*1.1,ac.currentTime,.05)}
 function setVol(v){vol=v;snd=v>0;if(master)master.gain.setTargetAtTime(VOLS[v],ac.currentTime,.05);if(!snd&&sil)sil.pause();sndUI();try{localStorage.setItem('pv-vol',v)}catch(e){}}
 const sb=document.getElementById('snd');
-function sndUI(){sb.classList.toggle('mute',vol===0);sb.classList.toggle('soft',vol===1);sb.setAttribute('aria-label',VNAME[vol]+' — toucher pour changer');sb.classList.toggle('warn',snd&&touched&&!!ac&&ac.state!=='running')}
+function sndUI(){sb.classList.toggle('mute',vol===0);sb.classList.toggle('soft',vol===1);sb.setAttribute('aria-label',tr(VNAME[vol]+' — toucher pour changer'));sb.classList.toggle('warn',snd&&touched&&!!ac&&ac.state!=='running')}
 sb.addEventListener('click',e=>{
   e.stopPropagation();
   const blocked=ac&&ac.state!=='running';
   if(snd&&blocked){audio();setTimeout(()=>{play('pearl',1);sndUI()},150);return}
-  setVol((vol+2)%3);
-  const tt=document.getElementById('vtip');tt.textContent=VNAME[vol];tt.classList.add('on');clearTimeout(tt._t);tt._t=setTimeout(()=>tt.classList.remove('on'),1200);
+  setVol(vol?0:2);
+  const tt=document.getElementById('vtip');tt.textContent=tr(VNAME[vol]);tt.classList.add('on');clearTimeout(tt._t);tt._t=setTimeout(()=>tt.classList.remove('on'),1200);
   if(snd){audio();setTimeout(()=>play('pearl',1),150)}
 });
 setInterval(sndUI,500);
@@ -212,12 +344,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)sil&&sil.pa
 /* les navigateurs mobiles n'autorisent le son qu'à la fin d'un toucher : on débloque aussi là */
 for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,audio,true);
 function NB(){if(!nb){nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}return nb}
-function tone(f1,f2,d,type='sine',v=.12,t0=0){const t=ac.currentTime+t0,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)}
-function noise(d,v=.15,f=900,ft='lowpass',f2=0,t0=0){const t=ac.currentTime+t0,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=NB();fl.type=ft;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(master);s.start(t,Math.random());s.stop(t+d)}
+function tone(f1,f2,d,type='sine',v=.12,t0=0){const t=ac.currentTime+t0,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(BUS||master);o.start(t);o.stop(t+d+.02)}
+function noise(d,v=.15,f=900,ft='lowpass',f2=0,t0=0){const t=ac.currentTime+t0,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=NB();fl.type=ft;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(BUS||master);s.start(t,Math.random());s.stop(t+d)}
 function startAmb(){
   const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
   ambG=g;s.buffer=NB();s.loop=true;fl.type='lowpass';fl.frequency.value=480;g.gain.value=[0,.04,.05,.085,.055,.05][st.ch];l.frequency.value=.12;lg.gain.value=.035;
-  l.connect(lg).connect(g.gain);s.connect(fl).connect(g).connect(master);s.start();l.start();
+  l.connect(lg).connect(g.gain);s.connect(fl).connect(g).connect(fxG||master);s.start();l.start();
 }
 /* musique : marimba aux Caraïbes, guitare de plage en Californie, flûte celtique en Bretagne */
 const MUS=[null,
@@ -231,17 +363,18 @@ const MUS=[null,
         74,0,72,69,67,0,69,72,74,0,77,0,74,72,0,0,69,0,67,65,67,0,69,0,65,0,0,0,65,0,0,0],bas:[41,41,46,46,41,41,48,41],bpm:96,v:'uke'},
   {mel:[81,0,0,76,0,0,79,0,81,0,84,0,0,0,0,0,79,0,0,76,0,0,74,0,76,0,0,0,0,0,0,0,
         72,0,0,74,0,0,76,0,79,0,76,0,74,0,72,0,74,0,0,76,0,0,79,0,76,0,0,0,0,0,0,0],bas:[45,45,41,41,43,43,40,45],bpm:92,v:'bell'}];
-function bell(n,t,v){for(const[k,a,d]of[[1,v,1.4],[2.76,v*.35,.6],[5.4,v*.15,.3]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz(n)*k;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)}}
-function uke(n,t,v){for(const[k,d,a]of[[1,0,v],[1.5,.014,v*.45],[2,.028,v*.35]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(n)*k;g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(a,t+d+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d+.42);o.connect(g).connect(master);o.start(t+d);o.stop(t+d+.45)}}
-function mar(n,t,v){for(const[k,a,d]of[[1,v,.35],[4,v*.2,.07]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz(n)*k;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(a,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)}}
-function pluck(n,t,v){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=hz(n);f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(450,t+.25);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+.34)}
+function bell(n,t,v){for(const[k,a,d]of[[1,v,1.4],[2.76,v*.35,.6],[5.4,v*.15,.3]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz(n)*k;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(musG||master);o.start(t);o.stop(t+d+.02)}}
+function uke(n,t,v){for(const[k,d,a]of[[1,0,v],[1.5,.014,v*.45],[2,.028,v*.35]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(n)*k;g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(a,t+d+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d+.42);o.connect(g).connect(musG||master);o.start(t+d);o.stop(t+d+.45)}}
+function mar(n,t,v){for(const[k,a,d]of[[1,v,.35],[4,v*.2,.07]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz(n)*k;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(a,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(musG||master);o.start(t);o.stop(t+d+.02)}}
+function pluck(n,t,v){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=hz(n);f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(450,t+.25);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(f).connect(g).connect(musG||master);o.start(t);o.stop(t+.34)}
 function whistle(n,t,v,d){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.frequency.value=hz(n);l.frequency.value=5.5;lg.gain.value=hz(n)*.007;l.connect(lg).connect(o.frequency);
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);l.start(t);o.stop(t+d+.02);l.stop(t+d+.02)}
-function drone(n,t,d){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(n);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.07,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)}
-function bass(n,t){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(n);g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g).connect(master);o.start(t);o.stop(t+.34)}
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(musG||master);o.start(t);l.start(t);o.stop(t+d+.02);l.stop(t+d+.02)}
+function drone(n,t,d){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(n);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.07,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(musG||master);o.start(t);o.stop(t+d+.02)}
+function bass(n,t){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(n);g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g).connect(musG||master);o.start(t);o.stop(t+.34)}
 function sched(){
   const M=MUS[st.ch],sp=60/(st.mode==='play'?M.bpm+Math.min(st.lv,10)*4:M.bpm-12)/2;
-  if(!snd||ac.state!=='running'){nextNote=ac.currentTime+.1;return}
+  if(!snd||ac.state!=='running'||!SET.mus){nextNote=ac.currentTime+.1;return}
+  BUS=musG;try{
   while(nextNote<ac.currentTime+.2){
     if(st.mode!=='over'&&!st.paused){
       const n=M.mel[step%64],q=step%8,t=nextNote,t0=Math.max(0,t-ac.currentTime);
@@ -251,6 +384,7 @@ function sched(){
     }
     nextNote+=sp;step=(step+1)%64;
   }
+  }finally{BUS=fxG}
 }
 function ambSet(){if(ambG)ambG.gain.setTargetAtTime([0,.04,.05,.085,.055,.05][st.ch],ac.currentTime,.5)}
 const sfx={
@@ -354,11 +488,13 @@ const LOCK='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" 
 const DEATH={jelly:'Piqué par une méduse',boat:'Contre la coque d\'un bateau',coral:'Contre le corail',gull:'Attrapé par une mouette',whale:'Contre une baleine',jetski:'Percuté par un jet-ski',trawler:'Pris dans le filet du chalutier',diver:'Contre un plongeur',plane:'Contre la banderole de l\'avion',turtle:'Contre une tortue',reef:'Contre le récif',shark:'Croqué par le requin',dolphin:'Percuté par un dauphin',
   school:'Pris dans le banc de poissons',puffer:'Piqué par le poisson-globe',kelp:'Emmêlé dans le kelp',surfer:'Percuté par un surfeur',rock:'Contre le rocher',buoy:'Pris dans le cordage de la bouée',gannet:'Attrapé par un fou de Bassan',sub:'Contre un sous-marin',heli:'Accroché au treuil de l\'hélicoptère',manta:'Percuté par une raie manta',barracuda:'Mordu par un barracuda',iceberg:'Contre un iceberg',floe:'Contre un bloc de glace',penguin:'Percuté par un manchot',pseal:'Bousculé par un phoque',bear:'Assommé par l\'ours polaire',narwhal:'Embroché par un narval',paddle:'Contre un paddle',bigwave:'Emporté par la vague géante',octopus:'Attrapé par la pieuvre',catamaran:'Contre le catamaran',walrus:'Bousculé par un morse',beluga:'Percuté par un béluga',icesheet:'Contre le plafond de glace',breaker:'Contre le brise-glace',ichunk:'Touché par un bloc de glace',pirate:'Attrapé par les pirates',parasail:'Pris dans la corde du parachute',pontoon:'Contre le ponton',sealion:'Bousculé par une otarie',orca:'Percuté par une orque',ferry:'Sous la coque du ferry',seal:'Contre un phoque',ghostnet:'Pris dans un filet abandonné',canoe:'Coup de pagaie de la pirogue',eel:'Mordu par une murène',volcano:'Brûlé par le volcan',bomb:'Touché par une bombe volcanique',breach:'Écrasé par une baleine à bosse'};
 function showOv(){
-  const pzb=document.getElementById('pz');pzb.hidden=st.mode!=='play';pzb.classList.toggle('on',st.paused);pzb.setAttribute('aria-label',st.paused?'Reprendre':'Pause');
+  const pzb=document.getElementById('pz');pzb.hidden=st.mode!=='play';pzb.classList.toggle('on',st.paused);pzb.setAttribute('aria-label',tr(st.paused?'Reprendre':'Pause'));
   ov.classList.toggle('night',NIGHT);
+  document.getElementById('gear').hidden=st.mode==='play'||st.mode==='set'||st.mode==='login'||st.mode==='board'||st.mode==='inst';
   if(st.mode==='play'&&st.paused){
     ov.classList.remove('off');
-    ov.innerHTML=`<h1>Pause</h1><p>Score ${st.score} · Chapitre ${POS[st.ch]} · Niveau ${st.lv}</p><button id="res">Reprendre</button><button id="rst" class="alt">Recommencer</button><button id="men" class="alt">Menu</button>`;
+    ov.innerHTML=`<h1>Pause</h1><p>Score ${st.score} · Chapitre ${POS[st.ch]} · Niveau ${st.lv}</p><button id="res">Reprendre</button><button id="rst" class="alt">Recommencer</button><button id="pset" class="alt">Réglages</button><button id="men" class="alt">Menu</button>`;
+    document.getElementById('pset').onclick=e=>{e.stopPropagation();audio();openSet()};
     document.getElementById('res').onclick=e=>{e.stopPropagation();audio();resume()};
     document.getElementById('rst').onclick=e=>{e.stopPropagation();audio();reset(st.ch)};
     document.getElementById('men').onclick=e=>{e.stopPropagation();audio();toTitle()};
@@ -382,6 +518,8 @@ function showOv(){
     const foot=unl<4?'Atteignez le niveau 10 d\'un chapitre pour débloquer le suivant':unl<5?'Obtenez 2 étoiles dans les 4 premiers chapitres pour débloquer la Banquise':!done?(NIGHT?'Obtenez 3 étoiles à chaque chapitre de nuit':'Obtenez 3 étoiles à chaque chapitre pour débloquer de nouveaux niveaux'):NIGHT?'Bravo, vous avez terminé toutes les nuits !':'Les chapitres de nuit sont débloqués';
     const cyc=all3(SV.d)?`<div class="seg" role="group" aria-label="Jour ou nuit"><button data-n="0" class="${NIGHT?'alt':''}" aria-pressed="${!NIGHT}">☀ Jour</button><button data-n="1" class="${NIGHT?'':'alt'}" aria-pressed="${NIGHT}">☾ Nuit</button></div>`:'';
     ov.innerHTML=`<h1>Splash Fish</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>`;
+  }else if(st.mode==='set'){
+    ov.classList.add('form');ov.innerHTML=setHtml();setWire();return;
   }else if(st.mode==='login'||st.mode==='board'||st.mode==='inst'){
     ov.classList.add('form');ov.innerHTML=st.mode==='login'?loginHtml():st.mode==='inst'?instHtml():boardHtml();netWire();return;
   }else if(st.mode==='win'){
@@ -401,9 +539,39 @@ function showOv(){
   netWire();
 }
 
+
+/* ---------- réglages ---------- */
+let setFrom=null;
+function openSet(){setFrom={mode:st.mode,paused:st.paused};if(st.mode==='play'&&st.paused){st.mode='set'}else st.mode='set';showOv()}
+function closeSet(){const f=setFrom||{mode:'title'};st.mode=f.mode;if(f.mode==='play')st.paused=true;setFrom=null;showOv()}
+function setHtml(){
+  const yn=(k)=>`<div class="seg"><button data-s="${k}" data-v="1" class="${SET[k]?'':'alt'}" aria-pressed="${!!SET[k]}">Oui</button><button data-s="${k}" data-v="0" class="${SET[k]?'alt':''}" aria-pressed="${!SET[k]}">Non</button></div>`;
+  const lg=LANGS.map(([c,n])=>`<button data-l="${c}" class="${LANG===c?'':'alt'}" aria-pressed="${LANG===c}">${n}</button>`).join('');
+  const canVib='vibrate' in navigator;
+  return`<h1>Réglages</h1><div class="setl">
+    <div class="lang"><span>🌍 Langue</span><div class="seg" role="group" aria-label="Langue">${lg}</div></div>
+    <label><span>🎵 Musique</span><input type="range" id="smus" min="0" max="100" step="5" value="${SET.mus}" aria-label="Musique"><span class="v" id="vmus">${SET.mus}%</span></label>
+    <label><span>🔊 Effets sonores</span><input type="range" id="sfx" min="0" max="100" step="5" value="${SET.fx}" aria-label="Effets sonores"><span class="v" id="vfx">${SET.fx}%</span></label>
+    ${canVib?`<div class="row"><span>📳 Vibrations</span>${yn('vib')}</div>`:''}
+    <div class="row"><span>✋ Mode gaucher</span>${yn('left')}</div><small>Sauter à gauche, plonger à droite</small>
+    <div class="row"><span>🔋 Économie de batterie</span>${yn('eco')}</div><small>Image un peu moins fine, le jeu consomme moins</small>
+  </div>${standalone()?'':'<button id="stuto" class="link">Revoir le tutoriel « Ajouter à l\'écran d\'accueil »</button><br>'}<button id="sback">Retour</button>`;
+}
+function setWire(){
+  const q=id=>document.getElementById(id);
+  const sl=(id,k,vid)=>{const el=q(id);el.oninput=e=>{SET[k]=+el.value;q(vid).textContent=SET[k]+'%';volSet();saveSet()};
+    el.onchange=()=>{audio();if(k==='fx')setTimeout(()=>play('pearl',1),60)};for(const t of['pointerdown','touchstart'])el.addEventListener(t,e=>e.stopPropagation())};
+  sl('smus','mus','vmus');sl('sfx','fx','vfx');
+  for(const b of ov.querySelectorAll('[data-s]'))b.onclick=e=>{e.stopPropagation();audio();const k=b.dataset.s;SET[k]=+b.dataset.v;saveSet();
+    if(k==='eco')resize();if(k==='vib'&&SET.vib)vib(60);showOv()};
+  for(const b of ov.querySelectorAll('[data-l]'))b.onclick=e=>{e.stopPropagation();audio();LANG=b.dataset.l;try{localStorage.setItem('pv-lang',LANG)}catch(_){}TRC.clear();trStatic();sndUI();showOv()};
+  const tu=q('stuto');if(tu)tu.onclick=e=>{e.stopPropagation();audio();setFrom=null;LS.set('pv-tuto',1);st.mode='inst';st.instFrom='title';showOv()};
+  q('sback').onclick=e=>{e.stopPropagation();audio();closeSet()};
+}
+document.getElementById('gear').addEventListener('click',e=>{e.stopPropagation();audio();openSet()});
 /* ---------- game control ---------- */
 function pause(){if(st.mode!=='play'||st.paused)return;st.paused=true;showOv()}
-function resume(){if(!st.paused)return;st.paused=false;last=performance.now();showOv()}
+function resume(){if(!st.paused||st.mode!=='play')return;st.paused=false;last=performance.now();showOv()}
 document.getElementById('pz').addEventListener('click',e=>{e.stopPropagation();audio();st.paused?resume():pause()});
 function theme(){document.body.style.background=NIGHT?'linear-gradient(#1a2048,#070b22)':TH[st.ch].body;ambSet()}
 function reset(c=st.ch){
@@ -433,7 +601,7 @@ function hurt(o,s){
   if(--st.lives<=0){st.lostT=st.t;return die(o,s)}
   st.inv=2;st.shake=.3;st.combo=0;st.lostT=st.t;st.heartAt=Math.max(st.heartAt,st.passed+6);
   play(o.type==='jelly'?'zap':'bonk');play('ouch');
-  try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+  vib(80);
   st.parts=st.parts.filter(q=>q.k!=='t');
   st.parts.push({k:'t',x:Math.max(FX(),130),y:st.fish.y-30,vx:0,vy:-60,life:1.2,txt:st.lives>1?'Encore '+st.lives+' vies':'Dernière vie !',big:true});
 }
@@ -444,13 +612,14 @@ function die(o,s){
   st.rec=st.score>best&&st.score>0;
   if(st.score>best){best=st.score;try{localStorage.setItem('pv-best',best)}catch(e){}netProgress()}
   runEnd(st.lv>=20?'win':'over',st.cause);
-  try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+  vib(120);
   play('over',st.rec);showOv();
 }
 function input(x,y,goUp){
   audio();
+  if(st.mode==='set')return;
   if(st.paused){resume();return}
-  if(st.mode==='login'||st.mode==='board'||st.mode==='inst')return;
+  if(st.mode==='login'||st.mode==='board'||st.mode==='inst'||st.mode==='set')return;
   if(st.mode==='ready'){if(x==null)letsGo();return}
   if(st.mode==='title')reset(st.ch);
   else if(st.mode==='over'){if(st.t-st.overAt<.7)return;reset(st.ch)}
@@ -458,7 +627,7 @@ function input(x,y,goUp){
   goUp?up():down();
 }
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(rot)return;try{screen.orientation?.lock?.('portrait').catch(()=>{})}catch(_){}
-  const x=(e.clientX-OX)/S,y=e.clientY/S;input(x,y,x>=VW/2)});
+  const x=(e.clientX-OX)/S,y=e.clientY/S;input(x,y,SET.left?x<VW/2:x>=VW/2)});
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 addEventListener('keydown',e=>{
   if(e.repeat||(e.target&&e.target.closest&&e.target.closest('input,textarea,form')))return;
@@ -2260,8 +2429,9 @@ function drawBase(){
     ctx.fill();
     ctx.font='700 17px Fredoka,system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=st.ch===4||NIGHT?'#f3e7d3':'#5a3418';ctx.fillText(label,x,y+r+27);
   };
-  btn(Math.min(92,VW*.22),'#1b5fa8','#103d70',1,'Plonger',st.pr);
-  btn(VW-Math.min(92,VW*.22),'#ef6a4c','#b2432d',-1,'Sauter',st.pl);
+  const bL=Math.min(92,VW*.22),bR=VW-bL; /* mode gaucher : les deux boutons changent de côté */
+  btn(SET.left?bR:bL,'#1b5fa8','#103d70',1,'Plonger',st.pr);
+  btn(SET.left?bL:bR,'#ef6a4c','#b2432d',-1,'Sauter',st.pl);
 }
 function starPath(){ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?6:14,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath()}
 function drawHud(){
