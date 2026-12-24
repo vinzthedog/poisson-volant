@@ -14,16 +14,21 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k) { try { return localStorage.getItem('riviere.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('riviere.' + k, v); } catch {} } };
 
 /* ---------- Réglages ---------- */
-const HALF = 2.45;              // demi-largeur patinable
+const WIDE = 3.7, TIGHT = 1.95;  // demi-largeur patinable : rivière large / goulet
 const V0 = 9, VMAX = 17;        // vitesse de départ / maximale
 const GRAV = 21, JUMP = 7.7, RAMP = 10.6;
 const VIEW = 75;                // distance d'apparition
 
-const TURN = 6.5;                // vitesse latérale quand on maintient un bouton
+const TURN = 7.6;                // vitesse latérale quand on maintient un bouton
 const DRIFT = .06;              // force qui déporte vers l'extérieur des virages
 
 /* ---------- Tracé de la rivière ---------- */
 const mid = d => smooth(10, 90, d) * (4.2 * Math.sin(d * .088) + 2.4 * Math.sin(d * .151 + 1.3));
+// Un goulet tous les 210 m environ, de plus en plus long.
+function halfAt(d) {
+  const n = Math.max(0, Math.round((d - 170) / 210)), c = 170 + n * 210 + 25 * Math.sin(n * 2.3), l = Math.min(14 + n * 3, 34);
+  return lerp(WIDE + .25 * Math.sin(d * .06), TIGHT, smooth(c - l - 15, c - l, d) * (1 - smooth(c + l, c + l + 15, d)));
+}
 const slope = d => (mid(d + .05) - mid(d - .05)) / .1;
 const stretch = d => Math.hypot(1, slope(d));      // garde une largeur constante dans les diagonales
 const bend = d => (slope(d + .3) - slope(d - .3)) / .6 / stretch(d) ** 3;
@@ -226,7 +231,7 @@ ice.position.z = -68;
   for (const m of [ice.material, M.steel, M.black]) { m.envMap = env; m.envMapIntensity = m === ice.material ? .38 : .8; }
 }
 const CH = 42, NCH = 4, chunks = [], XS = [0, .03, .08, .16, .28, .45, .7, 1, 1.4, 2, 2.8, 4, 5.5, 7.5, 10, 13, 17, 22, 29, 38, 50], NZ = 46;
-const edge = (d, s) => 3.2 + .22 * Math.sin(d * .31 + s) + .12 * Math.sin(d * .73 + s * 2);
+const edge = (d, s) => halfAt(d) + .75 + .22 * Math.sin(d * .31 + s) + .12 * Math.sin(d * .73 + s * 2);
 const bankX = (x, d, s) => mid(d) + s * (edge(d, s) * stretch(d) + x);
 function bankH(x, d, s) { // x = distance depuis le bord ; grosse neige arrondie
   const lip = .85 * Math.sqrt(1 - Math.pow(1 - clamp(x / 1.1, 0, 1), 2));
@@ -391,32 +396,56 @@ const KIND = { rock: { w: .6, l: .5, h: 1.05 }, fir: { w: .55, l: .5, h: 2.2 }, 
 const NAMES = { rock: 'le rocher', fir: 'le sapin', log: 'le tronc', hole: 'le trou', skater: 'le sapin patineur', ball: 'la boule de neige' };
 let ents = []; const pool = {};
 function put(t, x, d, o = {}) {
+  const h = halfAt(d); if (t !== 'log') x = clamp(x, -h, h);
   const e = { t, x, d, y: 0, ...KIND[t], ...o };
   e.m = t !== 'hole' && pool[t]?.length ? pool[t].pop() : build[t](o.w, o.l);
-  e.m.rotation.set(0, 0, 0); e.m.visible = true; e.m.position.set(x, e.y, -999); scene.add(e.m); ents.push(e); return e;
+  if (t === 'log') e.m.scale.x = (o.w || KIND.log.w) / KIND.log.w; e.m.rotation.set(0, 0, 0); e.m.visible = true; e.m.position.set(x, e.y, -999); scene.add(e.m); ents.push(e); return e;
 }
 function drop(e) { scene.remove(e.m); if (e.t === 'hole') e.m.traverse(o => o.isMesh && o.geometry.dispose()); else (pool[e.t] ||= []).push(e.m); }
 const poms = (x, d, n, step = 1.5, y = .55) => { for (let i = 0; i < n; i++) put('pom', typeof x === 'function' ? x(i / (n - 1)) : x, d + i * step, { y: typeof y === 'function' ? y(i / (n - 1)) : y }); };
 const side = () => pick([-1, 1]);
+const solid = () => pick(['rock', 'fir']);
+// Couloirs répartis sur la largeur à la distance d : 5 dans la partie large, 3 dans un goulet.
+const lanes = d => { const h = halfAt(d), n = h > 3 ? 5 : 3; return Array.from({ length: n }, (_, i) => -h + 2 * h * i / (n - 1)); };
+function row(d, free) { // rangée d'obstacles qui laisse libres « free » couloirs ; renvoie un couloir libre
+  const l = lanes(d), open = new Set(); while (open.size < Math.min(free, l.length)) open.add(rnd(l.length) | 0);
+  l.forEach((x, i) => { if (!open.has(i)) put(solid(), x, d + rnd(-.3, .3)); }); return l[pick([...open])];
+}
+const arc = (x, d, v, h = 1.35) => poms(x, d - v * .27, 5, v * .135, k => .75 + h * Math.sin(k * Math.PI));
+// Chaque motif reçoit la vitesse v et la demi-largeur h, et renvoie la longueur occupée.
 const PAT = [
-  [0, v => { const x = rnd(-1.7, 1.7); put(pick(['rock', 'fir']), x, nextD); poms(x > 0 ? x - 1.9 : x + 1.9, nextD - 2.5, 4); return 2; }],
-  [0, v => { put('log', 0, nextD); const L = v * .73; poms(rnd(-1.4, 1.4), nextD - L * .38, 5, L * .19, k => .75 + 1.35 * Math.sin(k * Math.PI)); return L * .4; }],
-  [0, () => { const s = side(); poms(k => s * 1.7 * Math.cos(k * Math.PI), nextD, 8, 1.5); return 11; }],
-  [60, () => { const x = rnd(-1, 1); put(pick(['rock', 'fir']), x - 1.75, nextD); put(pick(['rock', 'fir']), x + 1.75, nextD); poms(x, nextD - 2, 4); return 2; }],
-  [90, v => { const x = side() * rnd(.3, .9); put('hole', x, nextD, { w: 1.35, l: 1.2 }); poms(x, nextD - v * .2, 4, v * .13, k => .8 + 1.25 * Math.sin(k * Math.PI)); return 3; }],
-  [180, () => { put('skater', 0, nextD, { ph: rnd(TAU), sp: rnd(1.1, 1.6), amp: 1.6 }); return 3; }],
-  [260, v => { const x = rnd(-1.1, 1.1); put('ramp', x, nextD); put('hole', 0, nextD + 3.7, { w: 2.75, l: 1.25 }); poms(x, nextD + 2.5, 7, v * .125, k => 1.1 + 2.5 * Math.sin((.1 + k * .85) * Math.PI)); return v * .95; }],
-  [320, v => { let s = side(); const st = 5 + v * .42; for (let i = 0; i < 3; i++, s = -s) { put(pick(['rock', 'fir']), s * .55, nextD + i * st); put('rock', s * 2.05, nextD + i * st); put('pom', -s * 1.6, nextD + i * st, { y: .55 }); } return st * 2 + 1; }],
-  [420, () => { nextD += 8; const x = rnd(-1.4, 1.4); put('ball', x, nextD, { vx: rnd(-.8, .8) }); return 3; }],
-  [600, v => { put('skater', 0, nextD, { ph: 0, sp: 1.5, amp: 1.7 }); put('log', 0, nextD + 7 + v * .6); return 9 + v * .6; }],
-  [750, v => { nextD += 8; put('ball', -1.5, nextD, { vx: 0 }); put('ball', 1.5, nextD + 1, { vx: 0 }); poms(0, nextD - 4, 5); return 4; }]
+  [0, () => { poms(row(nextD, 3), nextD - 2.5, 4); return 2; }],
+  [0, (v, h) => { const s = side(), x = s * (h - 2.3); put('log', x, nextD); Math.random() < .5 ? arc(x, nextD, v) : poms(-s * (h - .7), nextD - 2.5, 4); return 3; }],   // tronc à sauter ou à contourner
+  [0, (v, h) => { const s = side(); poms(k => s * h * .7 * Math.cos(k * Math.PI), nextD, 9, 1.5); put(solid(), 0, nextD - 1.5); return 13; }],
+  [70, v => { poms(row(nextD, 2), nextD - 2, 4); return 2; }],
+  [90, (v, h) => { const s = side(), x = s * h * .55; put('hole', x, nextD, { w: 1.45, l: 1.2 }); arc(x, nextD, v, 1.25); put(solid(), -s * h * .25, nextD + 1); return 4; }],
+  [150, (v, h) => { // îlot : la rivière se sépare en deux bras
+    const s = side(); for (let i = 0; i < 4; i++) put(i % 2 ? 'fir' : 'rock', rnd(-.15, .15), nextD + i * 2.1);
+    put('hole', s * h * .6, nextD + 4, { w: 1.05, l: 1 }); poms(s * h * .6, nextD + 1.5, 5, 1.3, k => .8 + 1.2 * Math.sin(k * Math.PI)); return 9; }],
+  [180, (v, h) => { put('skater', 0, nextD, { ph: rnd(TAU), sp: rnd(1, 1.4), amp: h * .75 }); const s = side(); put('rock', s * h, nextD + 1); return 3; }],
+  [260, (v, h) => { const x = rnd(-1, 1) * (h - 1.5); put('ramp', x, nextD); put('hole', x, nextD + 3.7, { w: 2.7, l: 1.25 }); poms(x, nextD + 2.5, 7, v * .125, k => 1.1 + 2.5 * Math.sin((.1 + k * .85) * Math.PI)); return v * .95; }],
+  [320, v => { // slalom : des barrières partent de chaque rive tour à tour
+    let s = side(); const st = 6 + v * .72;
+    for (let i = 0; i < 3; i++, s = -s) { const d = nextD + i * st, l = lanes(d); (s > 0 ? l.slice(-3) : l.slice(0, 3)).forEach(x => put(solid(), x, d)); poms(-s * halfAt(d) * .75, d - 1, 2); } return st * 2 + 2; }],
+  [380, v => { poms(row(nextD, 1), nextD - 3, 4); return 3; }],
+  [420, (v, h) => { nextD += 8; put('ball', rnd(-h, 0), nextD, { vx: rnd(-.9, .9) }); put('ball', rnd(.6, h), nextD + 5, { vx: rnd(-.9, .9) }); return 6; }],
+  [560, (v, h) => { put('log', 0, nextD, { w: h + .9 }); arc(rnd(-1, 1) * h * .6, nextD, v); return v * .4; }],   // tronc sur toute la largeur
+  [640, (v, h) => { put('skater', 0, nextD, { ph: 0, sp: 1.3, amp: h * .75 }); put('skater', 0, nextD + 6, { ph: Math.PI, sp: 1.3, amp: h * .75 }); return 8; }],
+  [780, (v, h) => { nextD += 8; const f = pick([-1, 0, 1]); for (const k of [-1, 0, 1]) if (k !== f) put('ball', k * h * .72, nextD + k, { vx: 0 }); poms(f * h * .72, nextD - 4, 5); return 5; }]
 ];
-let nextD = 0, lastP = -1, hatAt = 0;
+const TIGHTS = [ // motifs plus simples pour les goulets
+  [0, (v, h) => { const s = side(); put(solid(), s * h * .8, nextD); poms(-s * h * .5, nextD - 2, 4); return 2; }],
+  [0, v => { put('log', 0, nextD); arc(0, nextD, v); return v * .3; }],
+  [0, (v, h) => { const s = side(); put('hole', s * h * .5, nextD, { w: 1.15, l: 1.05 }); arc(s * h * .5, nextD, v, 1.2); return 3; }],
+  [500, (v, h) => { const s = side(), st = 5 + v * .5; put(solid(), s * h * .85, nextD); put(solid(), -s * h * .85, nextD + st); return st + 1; }]
+];
+let nextD = 0, lastP = null, hatAt = 0;
 function spawn() {
   while (nextD < dist + VIEW) {
-    const v = speedAt(nextD), ok = PAT.map((p, i) => i).filter(i => PAT[i][0] <= nextD && i !== lastP), i = lastP = pick(ok);
-    nextD += PAT[i][1](v) + 5 + v * rnd(.5, .75);
-    if (!(hatOn && scarfOn) && nextD > hatAt) { put(hatOn ? 'scarf' : scarfOn ? 'hat' : pick(['hat', 'scarf']), rnd(-1.2, 1.2), nextD, { y: .55 }); nextD += 6; hatAt = nextD + 260; }
+    const v = speedAt(nextD), narrow = Math.min(halfAt(nextD), halfAt(nextD + 10)) < 3, set = narrow ? TIGHTS : PAT;
+    const ok = set.filter(p => p[0] <= nextD && p !== lastP), p = lastP = pick(ok);
+    nextD += p[1](v, halfAt(nextD)) + 5 + v * (narrow ? rnd(.6, .8) : rnd(.45, .7));
+    if (!(hatOn && scarfOn) && nextD > hatAt) { put(hatOn ? 'scarf' : scarfOn ? 'hat' : pick(['hat', 'scarf']), rnd(-.6, .6) * halfAt(nextD), nextD, { y: .55 }); nextD += 6; hatAt = nextD + 260; }
   }
 }
 
@@ -455,15 +484,15 @@ function music() {
 }
 
 /* ---------- Partie ---------- */
-let state = 'menu', dist = 0, speed = 0, px = 0, vx = 0, tx = 0, py = 0, vy = 0, air = false, spin = 0, spun = 0, hatOn = true, scarfOn = true, safe = 0, bonus = 0, nPom = 0, slow = 0, time = 0, overT = 0, wx = 0, camX = 0, head = 0, shake = 0, yaw = 0, poseT = 0, best = +store.get('record') || 0, fly = null, hud = '', camK = 0, dying = '';
+let state = 'menu', dist = 0, speed = 0, px = 0, vx = 0, tx = 0, py = 0, vy = 0, air = false, spin = 0, spun = 0, hatOn = true, scarfOn = true, safe = 0, bonus = 0, nPom = 0, slow = 0, time = 0, overT = 0, half = WIDE, view = WIDE, tight = false, wx = 0, camX = 0, head = 0, shake = 0, yaw = 0, poseT = 0, best = +store.get('record') || 0, fly = null, hud = '', camK = 0, dying = '';
 const speedAt = d => Math.min(VMAX, V0 + d * .0075);
 const score = () => Math.floor(dist) + bonus;
 const show = () => { $('menu').hidden = state !== 'menu'; $('hud').hidden = state !== 'run'; $('pausePanel').hidden = state !== 'pause'; $('over').hidden = state !== 'over'; $('pause').hidden = state !== 'run'; pad.hidden = state !== 'run'; $('tools').hidden = false; };
 function say(t) { const m = $('msg'); m.textContent = t; m.classList.remove('go'); void m.offsetWidth; m.classList.add('go'); }
 function start() {
   audio(); ents.forEach(drop); ents = []; if (fly) { scene.remove(fly.m); fly = null; }
-  dist = speed = px = vx = tx = py = vy = bonus = nPom = slow = safe = shake = spin = 0; combo = 0; air = false; hatOn = scarfOn = true; drawLives(); lastP = -1; nextD = 26; hatAt = 0; trail.length = 0; dying = ''; if (chunks[0].d0 !== -26) layBanks(); wx = camX = 0;
-  letGo(); speed = 4; state = 'run'; $('msg').textContent = ''; show(); spawn();
+  dist = speed = px = vx = tx = py = vy = bonus = nPom = slow = safe = shake = spin = 0; combo = 0; air = false; hatOn = scarfOn = true; drawLives(); lastP = null; nextD = 26; hatAt = 0; trail.length = 0; dying = ''; if (chunks[0].d0 !== -26) layBanks(); wx = camX = 0;
+  letGo(); half = WIDE; tight = false; speed = 4; state = 'run'; $('msg').textContent = ''; show(); spawn();
 }
 function jump() {
   if (state !== 'run') return;
@@ -527,25 +556,26 @@ function step(dt) {
   time += dt; const run = state === 'run', fall = state === 'fall';
   if (run) {
     slow = Math.max(0, slow - dt * .7); speed += (speedAt(dist) * (1 - slow * .45) - speed) * Math.min(1, dt * 1.8); safe = Math.max(0, safe - dt);
-    const dir = padDir() || (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.q || keys.a ? 1 : 0);
-    steer += (dir * TURN - steer) * Math.min(1, dt * (dir ? 12 : 20)); tx = clamp(tx + steer * dt, -HALF, HALF);   // appui bref : petit écart ; appui long : grand virage
+    half = halfAt(dist); const dir = padDir() || (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.q || keys.a ? 1 : 0);
+    steer += (dir * TURN - steer) * Math.min(1, dt * (dir ? 12 : 20)); tx = clamp(tx + steer * dt, -half, half);   // appui bref : petit écart ; appui long : grand virage
     comboT -= dt; if (comboT < 0) combo = 0;
   } else speed *= Math.exp(-dt * (fall ? 1.8 : 4));
   dist += speed / stretch(dist) * dt;
   // ressort amorti : on glisse un peu avant de se stabiliser
   if (run && !air) { // la glace déporte vers l'extérieur du virage ; frotter la neige ralentit
-    const k = -bend(dist) * speed * speed * DRIFT * dt; tx = clamp(tx + k, -HALF, HALF);
-    if (Math.abs(px) > HALF - .06) { slow = Math.max(slow, .5); if (Math.random() < .5) spray(1, wx + Math.sign(px) * .35, .2, .1, 2, .09); }
+    const k = -bend(dist) * speed * speed * DRIFT * dt; tx = clamp(tx + k, -half, half);
+    if (Math.abs(px) > half - .06) { slow = Math.max(slow, .5); if (Math.random() < .5) spray(1, wx + Math.sign(px) * .35, .2, .1, 2, .09); }
   }
-  if (run) { vx += ((tx - px) * 130 - vx * 19) * dt; px = clamp(px + vx * dt, -HALF - .1, HALF + .1); }
+  if (run) { vx += ((tx - px) * 130 - vx * 19) * dt; px = clamp(px + vx * dt, -half - .1, half + .1); }
   wx = riverX(dist, px); head = Math.atan(slope(dist));
   if (air) { vy -= GRAV * dt; py += vy * dt; if (spun && run) spin = Math.min(TAU * 2, spin + dt * 17); if (py <= 0) { if (run) land(); else { py = 0; if (vy < -2.5) { vy *= -.35; spray(8, wx, .05, 0, 1.5); } else { air = false; vy = 0; } } } }
   if (fall) { overT += dt; if (overT > 1.7) finish(); }
   if (run) spawn();
+  if (run) { const t = halfAt(dist + 13) < TIGHT + .5; if (t && !tight) say('Ça se resserre !'); tight = t; }
   let onRamp = false;
   for (const e of ents) {
     if (e.t === 'skater' && !e.kick) { const o = e.x; e.x = Math.sin(time * e.sp + e.ph) * e.amp; e.dir = Math.sign(e.x - o); }
-    if (e.t === 'ball' && e.d - dist < 27 && !e.kick && state !== 'pause') { e.d -= 5 * dt; e.x += e.vx * dt; if (Math.abs(e.x) > 1.9) e.vx *= -1; }
+    if (e.t === 'ball' && e.d - dist < 27 && !e.kick && state !== 'pause') { e.d -= 5 * dt; e.x += e.vx * dt; const h = halfAt(e.d) - .5; if (Math.abs(e.x) > h) { e.x = clamp(e.x, -h, h); e.vx *= -1; } }
     if (e.kick) { e.kick.y -= 18 * dt; e.x += e.kick.x * dt; e.y = Math.max(-3, e.y + e.kick.y * dt); e.d += speed * dt * .7 + 3 * dt; e.m.rotation.z -= e.kick.x * dt; }
     if (Math.abs(e.d - dist) > 9) continue;
     // position du cochon dans le repère de l'objet, orienté comme la rivière
@@ -593,11 +623,12 @@ function draw(dt) {
   // caméra : proche au menu, derrière le cochon en course
   // et vue plongeante de 3/4 arrière, qui regarde en avant dans la rivière
   camK += ((run ? 1 : 0) - camK) * Math.min(1, dt * 2.6); const k = camK * camK * (3 - 2 * camK), s = shake * shake * 1.5;
-  const yw = .24, pt = .6, D = 36, ah = 3.6, sy = Math.sin(yw), cy = Math.cos(yw);
+  view += (halfAt(dist + 6) - view) * Math.min(1, dt * 2);   // la caméra recule quand la rivière s'élargit
+  const yw = .24, pt = .6, D = lerp(35, 40, smooth(TIGHT, WIDE, view)), ah = 3.6, sy = Math.sin(yw), cy = Math.cos(yw);
   // cadre à la fois le cochon et la rivière devant lui, le cochon ne quittant jamais l'image
   let a0 = wx * cy, a1 = a0; for (const d of [7, 14, 20]) { const u = mid(dist + d) * cy + d * sy; a0 = Math.min(a0, u); a1 = Math.max(a1, u); }
-  const u0 = wx * cy, goal = (clamp((a0 + a1) / 2, u0 - 2.7, u0 + 2.7) - ah * sy) / cy;
-  camX += (goal - camX) * Math.min(1, dt * 5); const lim = 3.4 / cy, c0 = wx - ah * sy / cy; if (run) camX = clamp(camX, c0 - lim, c0 + lim);
+  const u0 = wx * cy, goal = (clamp((a0 + a1) / 2, u0 - 3, u0 + 3) - ah * sy) / cy;
+  camX += (goal - camX) * Math.min(1, dt * 5); const lim = 3.8 / cy, c0 = wx - ah * sy / cy; if (run) camX = clamp(camX, c0 - lim, c0 + lim);
   const lo = menu ? [0, 1.55, 5.1, 0, 1, 0, 62] : [wx + 1.4, 5.6, 8.6, wx, 1.6, 0, 48];
   const hi = [camX + Math.sin(yw) * Math.cos(pt) * D, Math.sin(pt) * D, -ah + Math.cos(yw) * Math.cos(pt) * D, camX, 0, -ah, 34], q = lo.map((v, i) => lerp(v, hi[i], k));
   cam.position.set(q[0] + rnd(-s, s), q[1] + rnd(-s, s), q[2]); cam.lookAt(q[3], q[4], q[5]); if (Math.abs(cam.fov - q[6]) > .01) { cam.fov = q[6]; cam.updateProjectionMatrix(); }
@@ -616,5 +647,5 @@ function frame(t) {
 yaw = -.35; pig.pose('menu', 0, 0); sizeObs.observe($('game')); resize(); $('load').hidden = true; show(); requestAnimationFrame(frame);
 
 // accès réservé aux essais automatiques (index.html#test)
-if (location.hash === '#test') window.jeu = { get s() { return { state, wx, dist, px, py, air, spun, hatOn, scarfOn, nPom, off: new V3(wx, .9, 0).project(cam).x, score: score(), speed, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ents: ents.filter(e => !e.off).map(e => ({ t: e.t, x: e.x, z: e.d - dist, w: e.w, l: e.l, h: e.h, fx: e.t === 'skater' ? Math.sin((time + Math.max(0, e.d - dist) / speed) * e.sp + e.ph) * e.amp : e.x })) }; }, start, jump, step, draw, go(x) { tx = x; }, hurt() { safe = 0; hit({ t: 'rock', x: px + 1 }); }, item(t) { put(t, px, dist + 4, { y: .55 }); }, warp(d) { ents.forEach(drop); ents = []; dist = d; nextD = d + 14; chunks.forEach((c, i) => dress(c, d + i * CH - 26)); trail.length = 0; spawn(); }, god() { safe = 1e9; } };
+if (location.hash === '#test') window.jeu = { get s() { return { state, half, wx, dist, px, py, air, spun, hatOn, scarfOn, nPom, off: new V3(wx, .9, 0).project(cam).x, score: score(), speed, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ents: ents.filter(e => !e.off).map(e => ({ t: e.t, x: e.x, z: e.d - dist, w: e.w, l: e.l, h: e.h, fx: e.t === 'skater' ? Math.sin((time + Math.max(0, e.d - dist) / speed) * e.sp + e.ph) * e.amp : e.x })) }; }, start, jump, step, draw, go(x) { tx = x; }, hurt() { safe = 0; hit({ t: 'rock', x: px + 1 }); }, item(t) { put(t, px, dist + 4, { y: .55 }); }, warp(d) { ents.forEach(drop); ents = []; dist = d; nextD = d + 14; chunks.forEach((c, i) => dress(c, d + i * CH - 26)); trail.length = 0; spawn(); }, god() { safe = 1e9; } };
 }
