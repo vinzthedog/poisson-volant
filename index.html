@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Poisson volant</title>
+<title>Splash Fish</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#ffb02e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Poisson volant">
+<meta name="apple-mobile-web-app-title" content="Splash Fish">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="claude:search" content="Petit jeu mobile d'arcade où l'on guide un poisson volant entre ciel et mer, dans l'esprit de Flappy Bird. Toucher à droite fait bondir le poisson hors de l'eau pour voler, toucher à gauche le fait plonger plus profond. Quatre chapitres de dix niveaux : la mer calme des Caraïbes, la côte touristique de Californie, la mer agitée de Bretagne et les volcans d'Hawaï, chacun avec son décor, sa musique et ses obstacles.">
+<meta name="claude:search" content="Petit jeu mobile d'arcade où l'on guide un poisson volant entre ciel et mer. Toucher à droite fait bondir le poisson hors de l'eau pour voler, toucher à gauche le fait plonger plus profond. Quatre chapitres de dix niveaux : la mer calme des Caraïbes, la côte touristique de Californie, la mer agitée de Bretagne et les volcans d'Hawaï, chacun avec son décor, sa musique et ses obstacles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
@@ -111,7 +111,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Jeu du poisson volant"></canvas>
+<canvas id="c" aria-label="Jeu Splash Fish"></canvas>
 <div id="rot" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><div>Tournez votre téléphone<br>à la verticale pour jouer</div></div>
 <div id="ov" role="status"></div>
 <button id="snd" aria-label="Activer ou couper le son"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" stroke="none"/><g class="on" fill="none"><path d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></g><g class="off" fill="none"><path d="M16 9l5 6M21 9l-5 6"/></g></svg></button>
@@ -381,7 +381,7 @@ function showOv(){
       return`<button data-c="${c}" class="${cls}${c===st.ch?' sel':''}" aria-label="Chapitre ${p} : ${nm}${nt}, ${n} étoile${n>1?'s':''} sur 3"><span>${p} · ${nm}</span><span class="stars">${STARS(n,cls==='',0,n>=3)}</span></button>`}).join('');
     const foot=unl<4?'Atteignez le niveau 10 d\'un chapitre pour débloquer le suivant':unl<5?'Obtenez 2 étoiles dans les 4 premiers chapitres pour débloquer la Banquise':!done?(NIGHT?'Obtenez 3 étoiles à chaque chapitre de nuit':'Obtenez 3 étoiles à chaque chapitre pour débloquer de nouveaux niveaux'):NIGHT?'Bravo, vous avez terminé toutes les nuits !':'Les chapitres de nuit sont débloqués';
     const cyc=all3(SV.d)?`<div class="seg" role="group" aria-label="Jour ou nuit"><button data-n="0" class="${NIGHT?'alt':''}" aria-pressed="${!NIGHT}">☀ Jour</button><button data-n="1" class="${NIGHT?'':'alt'}" aria-pressed="${NIGHT}">☾ Nuit</button></div>`:'';
-    ov.innerHTML=`<h1>Poisson volant</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>`;
+    ov.innerHTML=`<h1>Splash Fish</h1>${acctRow()}${cyc}<div class="chs">${chs}</div><b>${foot}</b>`;
   }else if(st.mode==='login'||st.mode==='board'||st.mode==='inst'){
     ov.classList.add('form');ov.innerHTML=st.mode==='login'?loginHtml():st.mode==='inst'?instHtml():boardHtml();netWire();return;
   }else if(st.mode==='win'){
@@ -2490,7 +2490,7 @@ function instHtml(){
     <li><p><strong>3.</strong> Touchez <strong>Ajouter</strong> (ou <strong>Installer</strong>).</p>
       <div class="mk top" aria-hidden="true"><span>Annuler</span><span class="hl">Ajouter</span></div></li>`;
   else steps=`<li><p>Ouvrez ce jeu sur votre téléphone, puis revenez ici : le tutoriel vous montrera comment faire.</p></li>`;
-  return`<h1 class="h2">Sur votre téléphone</h1><div class="mk app" aria-hidden="true">${ico}<span>Poisson volant</span></div>
+  return`<h1 class="h2">Sur votre téléphone</h1><div class="mk app" aria-hidden="true">${ico}<span>Splash Fish</span></div>
     <p class="intro">Ajoutez l'icône du poisson sur votre écran d'accueil : le jeu s'ouvrira en un geste, en plein écran, comme une vraie application.</p>
     <ol class="tuto">${steps}</ol><button id="back">C'est compris !</button>`;
 }
@@ -2502,12 +2502,12 @@ function acctRow(){
 }
 function loginHtml(){
   const A=NET.auth,F=NET.form,v=k=>esc(F[k]||''),dis=NET.busy?' disabled':'';
-  if(A==='wait')return`<h1>Poisson volant</h1><p>Connexion…</p>`;
+  if(A==='wait')return`<h1>Splash Fish</h1><p>Connexion…</p>`;
   if(A==='pseudo')return`<h1>Votre pseudo</h1><p>C'est le nom que les autres joueurs verront au classement.</p>
     <form id="fa"><input id="fp" maxlength="16" autocomplete="nickname" placeholder="Pseudo (3 à 16 caractères)" value="${v('fp')}" aria-label="Pseudo">
     <button type="submit"${dis}>${NET.busy?'Un instant…':'Valider'}</button><p class="err" role="alert">${esc(NET.err)}</p></form>`;
   const up=A==='up';
-  return`<h1>Poisson volant</h1><p>Connectez-vous pour sauvegarder votre progression et entrer au classement.</p>
+  return`<h1>Splash Fish</h1><p>Connectez-vous pour sauvegarder votre progression et entrer au classement.</p>
     <div class="seg" role="group" aria-label="Type de connexion"><button data-a="in" class="${up?'alt':''}" aria-pressed="${!up}">J'ai un compte</button><button data-a="up" class="${up?'':'alt'}" aria-pressed="${up}">Nouveau joueur</button></div>
     <form id="fa">${up?`<input id="fp" maxlength="16" autocomplete="nickname" placeholder="Pseudo (3 à 16 caractères)" value="${v('fp')}" aria-label="Pseudo">`:''}
     <input id="fe" type="email" autocomplete="email" inputmode="email" placeholder="Adresse e-mail" value="${v('fe')}" aria-label="Adresse e-mail">

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Poisson volant · Statistiques</title>
+<title>Splash Fish · Statistiques</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -199,7 +199,7 @@ function loginView(){
       const {data,error}=await S.sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value});S.busy=false;
       if(error){err.textContent=/invalid/i.test(error.message)?'E-mail ou mot de passe incorrect.':'Connexion impossible : '+error.message;go.textContent='Se connecter';return}
       S.user=data.user;S.err='';load()}},
-    el('h1',null,'Statistiques'),el('p',null,'Réservé à l’administrateur du jeu. Utilisez le même compte que dans Poisson volant.'),em,pw,err,go);
+    el('h1',null,'Statistiques'),el('p',null,'Réservé à l’administrateur du jeu. Utilisez le même compte que dans Splash Fish.'),em,pw,err,go);
   app.replaceChildren(f);em.focus()}
 
 async function logout(){await S.sb.auth.signOut();S.user=null;S.data=null;loginView()}
@@ -237,7 +237,7 @@ function render(){
   const t=d.totals||{},r=d.retention||{};hideTip();
   const per=el('div',{class:'seg',role:'group','aria-label':'Période'},[[7,'7 jours'],[30,'30 jours'],[90,'90 jours'],[365,'1 an']].map(([v,l])=>
     el('button',{'aria-pressed':String(S.days===v),onclick:()=>{if(S.days!==v){S.days=v;load()}}},l)));
-  const head=el('header',null,el('h1',null,'🐟 Poisson volant · Statistiques'),
+  const head=el('header',null,el('h1',null,'🐟 Splash Fish · Statistiques'),
     el('span',{class:'who'},'Mis à jour ',new Date(d.generated_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})),
     el('button',{class:'btn',onclick:load},'Actualiser'),el('button',{class:'link',onclick:logout},'Se déconnecter'));
 

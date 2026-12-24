@@ -1,6 +1,6 @@
 {
-  "name": "Poisson volant",
-  "short_name": "Poisson volant",
+  "name": "Splash Fish",
+  "short_name": "Splash Fish",
   "description": "Guide un poisson volant entre ciel et mer, attrape les perles et bats le record !",
   "lang": "fr",
   "start_url": "./",

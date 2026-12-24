@@ -1,6 +1,6 @@
-# 🐟 Poisson volant
+# 🐟 Splash Fish
 
-Jeu mobile : un poisson volant saute au-dessus des vagues et évite les obstacles à travers 4 chapitres (Caraïbes, Californie, Hawaï, Bretagne), puis en mode nuit.
+Jeu mobile : un poisson volant saute au-dessus des vagues et évite les obstacles à travers 5 chapitres (Caraïbes, Californie, Hawaï, Bretagne, Banquise), puis en mode nuit.
 
 | Fichier | Rôle |
 |---|---|
