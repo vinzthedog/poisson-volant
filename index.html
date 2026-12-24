@@ -121,10 +121,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 {
 const cv=document.getElementById('c'),ov=document.getElementById('ov');let ctx=cv.getContext('2d'); /* « let » : la nuit, les obstacles sont dessinés sur un calque à part */
 const SURF=330,FLOOR=650,VH=800;
-let W,H,S,VW,dpr,GW,OX=0,WV=500,TOP=0,rot=false;
+let W,H,S,VW,dpr,GW,OX=0,WV=500,TOP=0,rot=false,DPRMAX=2.5,PFT=0,PFN=0; /* DPRMAX baisse tout seul si le téléphone a du mal à suivre */
 /* jeu en format vertical uniquement : sur un écran large on affiche une colonne verticale, sur un téléphone couché on demande de le redresser */
 function resize(){
-  dpr=Math.min(devicePixelRatio||1,2.5);W=innerWidth;H=innerHeight;
+  dpr=Math.min(devicePixelRatio||1,DPRMAX);W=innerWidth;H=innerHeight;
   rot=matchMedia('(pointer:coarse)').matches&&W>H;
   GW=Math.min(W,Math.round(H*.62));OX=Math.round((W-GW)/2);
   cv.width=Math.round(GW*dpr);cv.height=Math.round(H*dpr);cv.style.width=GW+'px';cv.style.height=H+'px';cv.style.left=OX+'px';
@@ -2319,7 +2319,9 @@ function draw(){
 }
 
 let last=0;
-function loop(ts){const dt=Math.min((ts-last)/1000||0,.033);last=ts;update(dt);draw();requestAnimationFrame(loop)}
+function loop(ts){const raw=(ts-last)/1000||0,dt=Math.min(raw,.033);last=ts;
+  if(st.mode==='play'&&!st.paused&&raw>0&&raw<.25&&dpr>1.5){PFT+=raw;PFN++;if(PFN>=180){if(PFT/PFN>1/42){DPRMAX=Math.max(1.5,dpr-.5);resize()}PFT=PFN=0}}else if(st.mode!=='play'){PFT=PFN=0} /* image un peu moins fine si le jeu saccade */
+  update(dt);draw();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden){pause();runSnap()}});
 
 /* =====================================================================
