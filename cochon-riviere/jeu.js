@@ -278,18 +278,6 @@ function shapeBank(g, side, d0) { // recalcule la berge pour le tronçon qui com
   }
   p.needsUpdate = n.needsUpdate = u.needsUpdate = true;
 }
-const signG = (() => { const g = new T.BoxGeometry(1.9, 1.35, .12); return g; })();
-const signM = [1, -1].map(dir => felt(0xffffff, { bump: .5, rim: .2 })).map((m, i) => { m.map = tex(256, (g, s) => {
-  g.fillStyle = '#ffcf3f'; g.fillRect(0, 0, s, s); g.strokeStyle = '#a34a1c'; g.lineWidth = 16; g.strokeRect(8, 8, s - 16, s - 16);
-  g.save(); if (i) { g.translate(0, s); g.scale(1, -1); } g.fillStyle = '#a34a1c'; g.beginPath(); g.moveTo(32, 218); g.lineTo(224, 218); g.lineTo(224, 100); g.closePath(); g.fill();
-  g.strokeStyle = '#d3202b'; g.lineWidth = 20; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(48, 160); g.lineTo(168, 72); g.moveTo(112, 62); g.lineTo(172, 68); g.lineTo(156, 126); g.stroke(); g.restore(); }); m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .38; return m; });
-function setSigns(c) { // un panneau sur chaque rive, juste avant une pente
-  c.signs.forEach(g => { g.visible = false; });
-  for (let n = Math.max(0, Math.floor(c.d0 / 170)); n * 170 < c.d0 + CH; n++) for (const a of [47, 119]) {
-    const d = n * 170 + a; if (d < c.d0 || d >= c.d0 + CH) continue;
-    c.signs.forEach((g, i) => { const s = i ? 1 : -1; g.visible = true; g.position.set(bankX(1.25, d, s), bankH(1.25, d, s) - .1, c.d0 - d); g.rotation.set(-.12, .24, s * .05); g.children[0].material = signM[hill(n * 170 + a + 20) > hill(d) ? 0 : 1]; });
-  }
-}
 const NT = 84, NW = 8, NR = 7;
 function dress(c, d0) { // pose berges, bosquets, troncs et pierres
   c.d0 = d0; shapeBank(c.L, -1, d0); shapeBank(c.R, 1, d0);
@@ -301,12 +289,11 @@ function dress(c, d0) { // pose berges, bosquets, troncs et pierres
   }
   for (let i = 0; i < NW; i++) { const q = groves[i % 6], k = rnd(.65, 1.15); at(c.twigs, i, q.s, q.d + rnd(-4, 4), Math.max(2.4, q.x + rnd(-3, 3)), k, k, rnd(-.7, .7), .12); }
   c.stones.forEach(im => { for (let i = 0; i < NR; i++) { const x = rnd(1.6, 15), k = rnd(.22, .5) * (1 + x * .04); at(im, i, Math.random() < .5 ? 1 : -1, d0 + rnd(CH), x, k * 1.2, k * .85, rnd(TAU), .2, -k * .35); } });
-  for (const im of [...c.trees, c.twigs, ...c.stones]) im.instanceMatrix.needsUpdate = true; c.trees.forEach(t => { t.instanceColor.needsUpdate = true; }); setSigns(c);
+  for (const im of [...c.trees, c.twigs, ...c.stones]) im.instanceMatrix.needsUpdate = true; c.trees.forEach(t => { t.instanceColor.needsUpdate = true; });
 }
 for (let i = 0; i < NCH; i++) {
   const c = { g: new T.Group(), L: bankGeo(-1), R: bankGeo(1) }, inst = (geo, m, n) => { const im = new T.InstancedMesh(geo, m, n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; c.g.add(im); return im; };
   mesh(c.L, M.snow, c.g); mesh(c.R, M.snow, c.g); c.trees = firKinds.map(k => inst(k, M.vc, NT / 6)); c.twigs = inst(twigGeo, M.vc, NW); c.stones = rocks.map(k => inst(k, M.rock, NR));
-  c.signs = [0, 1].map(() => { const g = new T.Group(); mesh(signG, signM[0], g).position.y = 1.75; mesh(new T.CylinderGeometry(.09, .1, 1.9, 10).translate(0, .8, -.1), M.brown, g); c.g.add(g); return g; });
   scene.add(c.g); chunks.push(c);
 }
 const layBanks = () => chunks.forEach((c, i) => dress(c, i * CH - 26));
