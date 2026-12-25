@@ -34,7 +34,7 @@ const slope = d => (mid(d + .05) - mid(d - .05)) / .1;
 // Par tronçon de 170 m : du plat, une pente, un plateau (ou un creux) plat, la pente inverse, puis du plat.
 const hill = d => {
   if (d < 0) return 0; const n = Math.floor(d / 170), f = d - n * 170;
-  return (5 + 1.2 * Math.sin(n * 1.7)) * (Math.sin(n * 2.4 + .8) > -.2 ? 1 : -1) * (smooth(50, 84, f) - smooth(122, 156, f));
+  return (7.6 + 1.2 * Math.sin(n * 1.7)) * (Math.sin(n * 2.4 + .8) > -.2 ? 1 : -1) * (smooth(50, 80, f) - smooth(122, 152, f));
 };
 const grade = d => (hill(d + .2) - hill(d - .2)) / .4;   // > 0 : ça monte
 const stretch = d => Math.hypot(1, slope(d));      // garde une largeur constante dans les diagonales
@@ -104,13 +104,13 @@ const iceMap = tex(512, (g, s) => {
 /* ---------- Matières : feutrine, neige, roche ---------- */
 const uBend = { value: new T.Vector2(0, .0011) };   // la rivière tourne et plonge à l'horizon
 const uDist = { value: 0 };
-const HILL = 'uniform float uDist;float hill(float d){if(d<0.)return 0.;float n=floor(d/170.),f=d-n*170.;return (5.+1.2*sin(n*1.7))*(sin(n*2.4+.8)>-.2?1.:-1.)*(smoothstep(50.,84.,f)-smoothstep(122.,156.,f));}\n';
+const HILL = 'uniform float uDist;float hill(float d){if(d<0.)return 0.;float n=floor(d/170.),f=d-n*170.;return (7.6+1.2*sin(n*1.7))*(sin(n*2.4+.8)>-.2?1.:-1.)*(smoothstep(50.,80.,f)-smoothstep(122.,152.,f));}\n';
 const uRim = { value: .5 }, uBoil = { value: new T.Vector2() };
 function patch(m, o = {}) {
   m.onBeforeCompile = s => {
     s.uniforms.uBend = uBend; s.uniforms.uDist = uDist; s.uniforms.uRim = uRim; s.uniforms.uBoil = uBoil; s.uniforms.uFuzz = { value: fuzzTex };
     const sh = o.shell || 0;
-    s.vertexShader = HILL + 'uniform vec2 uBend;varying vec2 vFz;varying float vGr;\n' + s.vertexShader
+    s.vertexShader = HILL + 'uniform vec2 uBend;varying vec2 vFz;varying float vGr,vHi;\n' + s.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFz=uv;${sh ? `transformed+=normalize(normal)*${(sh * (o.len || .05)).toFixed(4)};` : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);
@@ -118,12 +118,12 @@ function patch(m, o = {}) {
         wp=instanceMatrix*wp;
         #endif
         float hd=uDist-(modelMatrix*wp).z;vGr=(hill(hd+.2)-hill(hd-.2))/.4;
-        mvPosition.xyz+=viewMatrix[1].xyz*hill(hd);
+        vHi=hill(hd);mvPosition.xyz+=viewMatrix[1].xyz*vHi;
         ${m.isMeshStandardMaterial && !m.flatShading ? 'vNormal=normalize(vNormal+viewMatrix[2].xyz*vGr);' : ''}
         float bd=max(0.,-mvPosition.z-12.);mvPosition.xy+=vec2(uBend.x,-uBend.y)*bd*bd;gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader = 'uniform float uRim;uniform vec2 uBoil;uniform sampler2D uFuzz;varying vec2 vFz;varying float vGr;\n' + s.fragmentShader
-      .replace('#include <map_fragment>', `#include <map_fragment>\n${sh ? `if(texture2D(uFuzz,vFz*vec2(${o.fu || 3}.,${o.fv || 2}.)+uBoil).r<${(.3 + sh * .66).toFixed(3)})discard;diffuseColor.rgb*=${(.86 + sh * .26).toFixed(3)};` : ''}`)
-      .replace('#include <opaque_fragment>', `${m.isMeshStandardMaterial ? 'outgoingLight*=1.+clamp(vGr,-.3,.3)*.9;' : ''}${o.rim ? `outgoingLight+=diffuseColor.rgb*pow(1.-abs(dot(normalize(vViewPosition),normal)),2.4)*${o.rim.toFixed(2)}*uRim;` : ''}\n#include <opaque_fragment>`);
+    s.fragmentShader = 'uniform float uRim;uniform vec2 uBoil;uniform sampler2D uFuzz;varying vec2 vFz;varying float vGr,vHi;\n' + s.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${sh ? `if(texture2D(uFuzz,vFz*vec2(${o.fu || 3}.,${o.fv || 2}.)+uBoil).r<${(.3 + sh * .66).toFixed(3)})discard;diffuseColor.rgb*=${(.86 + sh * .26).toFixed(3)};` : ''}${o.ice ? `float gs=fract(vHi/.85+.12*sin(vFz.x*95.)+.05*sin(vFz.x*260.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.97,1.),smoothstep(0.,.07,gs)*(1.-smoothstep(.07,.62,gs))*clamp(abs(vGr)*2.6,0.,vGr>0.?.6:.78));` : ''}`)
+      .replace('#include <opaque_fragment>', `${m.isMeshStandardMaterial ? 'outgoingLight*=vGr>0.?vec3(1.+vGr*.45):mix(vec3(1.),vec3(.62,.74,.95),clamp(-vGr*2.2,0.,1.));' : ''}${o.rim ? `outgoingLight+=diffuseColor.rgb*pow(1.-abs(dot(normalize(vViewPosition),normal)),2.4)*${o.rim.toFixed(2)}*uRim;` : ''}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => JSON.stringify(o) + m.type + m.flatShading;
   return m;
@@ -171,7 +171,13 @@ function treeParts(h, r, base = 0, seg = 26, fine = 26) { // sapin de feutrine, 
   });
   return out;
 }
-const treeGeo = merge(treeParts(3, .85)), farTree = merge([[lathe([[0, 0], [.7, 0], [.86, .05], [.84, .16], [.6, 1.05], [.32, 2.1], [.09, 2.92], [0, 3]], 18, 4, 3, 14), 0x1f5242]]); // cône lisse pour la forêt
+const treeGeo = merge(treeParts(3, .85)), firKinds = (() => { // la forêt : six espèces de feutrine
+  const cone = (h, w, c, seg = 16) => [lathe([[0, 0], [w * .82, 0], [w, .05], [w * .98, .16], [w * .7, h * .35], [w * .37, h * .7], [w * .1, h * .97], [0, h]], seg, 4, 3, 13), c];
+  const cap = (h, w, from) => { const N = 16, k = 1 - from, g = lathe([[w * k * 1.02 + .05, h * from], [w * k * .98 + .07, h * from + .09], [w * k * .55 + .04, h * (from + k * .5)], [w * .1 + .03, h * .98], [0, h + .05]], N, 2, 1, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < h * from + .12) p.setY(i, p.getY(i) + .13 * Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * 5)); return [g, C.snow]; };
+  const tiers = (c, snow) => { const o = []; [[0, .95, 1.25], [.8, .76, 1.15], [1.55, .55, 1.25]].forEach(([y, w, h]) => { o.push([cone(h, w, c)[0].translate(0, y, 0), c]); if (snow) o.push([cap(h, w * .98, .45)[0].translate(0, y, 0), C.snow]); }); return o; };
+  return [merge([cone(3, .86, 0x1f5242)]), merge(tiers(0x2f7450)), merge([cone(3.1, .9, 0x1a4b50), cap(3.1, .8, .5)]), merge([cone(2, 1.05, 0x4a8050)]), merge([cone(3.7, .56, 0x173f3a)]), merge(tiers(0x24594f, true))];
+})();
+const firObs = [treeGeo, firKinds[1], firKinds[2], firKinds[5]];   // ceux que l'on croise sur la glace
 const twigGeo = (() => { // tronc orangé, deux branches et une feuille
   const wood = 0xb4602c, leaf = new T.Shape(), N = 22;
   for (let i = 0; i <= N; i++) { const a = i / N * TAU, q = 1 + .22 * Math.cos(a * 7); leaf[i ? 'lineTo' : 'moveTo'](Math.sin(a) * .15 * q, .26 - Math.cos(a) * .27 * q); }
@@ -239,7 +245,7 @@ const peaks = new T.Group(); scene.add(peaks);
 }
 
 /* ---------- Rivière et berges ---------- */
-const ice = mesh(new T.PlaneGeometry(48, 170, 4, 170).rotateX(-Math.PI / 2), patch(new T.MeshStandardMaterial({ map: iceMap, roughness: .3, metalness: .05 })), scene, false);
+const ice = mesh(new T.PlaneGeometry(48, 170, 4, 170).rotateX(-Math.PI / 2), patch(new T.MeshStandardMaterial({ map: iceMap, roughness: .3, metalness: .05 }), { ice: 1 }), scene, false);
 ice.position.z = -68;
 { // reflet doux du ciel sur la glace, les yeux et les lames
   const s = new T.Scene(), dome = new T.Mesh(new T.SphereGeometry(50, 16, 12), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){vec3 c=mix(vec3(.85,.9,.95),vec3(.12,.35,.75),smoothstep(0.,.7,p.y));c+=3.*smoothstep(.93,.97,dot(p,normalize(vec3(-.5,.75,.5))));gl_FragColor=vec4(c,1.);}' }));
@@ -272,22 +278,35 @@ function shapeBank(g, side, d0) { // recalcule la berge pour le tronçon qui com
   }
   p.needsUpdate = n.needsUpdate = u.needsUpdate = true;
 }
+const signG = (() => { const g = new T.BoxGeometry(1.9, 1.35, .12); return g; })();
+const signM = [1, -1].map(dir => felt(0xffffff, { bump: .5, rim: .2 })).map((m, i) => { m.map = tex(256, (g, s) => {
+  g.fillStyle = '#ffcf3f'; g.fillRect(0, 0, s, s); g.strokeStyle = '#a34a1c'; g.lineWidth = 16; g.strokeRect(8, 8, s - 16, s - 16);
+  g.save(); if (i) { g.translate(0, s); g.scale(1, -1); } g.fillStyle = '#a34a1c'; g.beginPath(); g.moveTo(32, 218); g.lineTo(224, 218); g.lineTo(224, 100); g.closePath(); g.fill();
+  g.strokeStyle = '#d3202b'; g.lineWidth = 20; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(48, 160); g.lineTo(168, 72); g.moveTo(112, 62); g.lineTo(172, 68); g.lineTo(156, 126); g.stroke(); g.restore(); }); m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .38; return m; });
+function setSigns(c) { // un panneau sur chaque rive, juste avant une pente
+  c.signs.forEach(g => { g.visible = false; });
+  for (let n = Math.max(0, Math.floor(c.d0 / 170)); n * 170 < c.d0 + CH; n++) for (const a of [47, 119]) {
+    const d = n * 170 + a; if (d < c.d0 || d >= c.d0 + CH) continue;
+    c.signs.forEach((g, i) => { const s = i ? 1 : -1; g.visible = true; g.position.set(bankX(1.25, d, s), bankH(1.25, d, s) - .1, c.d0 - d); g.rotation.set(-.12, .24, s * .05); g.children[0].material = signM[hill(n * 170 + a + 20) > hill(d) ? 0 : 1]; });
+  }
+}
 const NT = 84, NW = 8, NR = 7;
 function dress(c, d0) { // pose berges, bosquets, troncs et pierres
   c.d0 = d0; shapeBank(c.L, -1, d0); shapeBank(c.R, 1, d0);
   const groves = []; for (let i = 0; i < 6; i++) groves.push({ s: i % 2 ? 1 : -1, d: d0 + (Math.floor(i / 2) + rnd(.2, .8)) * CH / 3, x: rnd(4.5, 8) });
   const at = (im, i, s, d, x, kx, ky, ry, tilt = .05, sink = .06) => { O3.position.set(bankX(x, d, s), bankH(x, d, s) - sink, d0 - d); O3.rotation.set(rnd(-tilt, tilt), ry, rnd(-tilt, tilt)); O3.scale.set(kx, ky, kx); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); };
   for (let i = 0; i < NT; i++) {
-    const far = i % 3 === 0, q = groves[i % 6], a = rnd(TAU), m = Math.sqrt(Math.random()), x = far ? rnd(9, 34) : Math.max(1.7, q.x + Math.cos(a) * m * 4.2), d = far ? d0 + rnd(CH) : q.d + Math.sin(a) * m * 5.5;
-    const k = x < 3.2 ? rnd(.42, .62) : rnd(.6, 1.15); at(c.trees, i, far ? (i % 2 ? 1 : -1) : q.s, d, x, k, k * rnd(.95, 1.25), rnd(TAU)); c.trees.setColorAt(i, tint.setScalar(rnd(.8, 1.2)));
+    const kind = c.trees[i % 6], far = Math.random() < .34, q = groves[(i / 6 | 0) % 6], a = rnd(TAU), m = Math.sqrt(Math.random()), x = far ? rnd(9, 34) : Math.max(1.7, q.x + Math.cos(a) * m * 4.2), d = far ? d0 + rnd(CH) : q.d + Math.sin(a) * m * 5.5;
+    const k = x < 3.2 ? rnd(.42, .62) : rnd(.6, 1.15); at(kind, i / 6 | 0, far ? (i % 2 ? 1 : -1) : q.s, d, x, k, k * rnd(.85, 1.3), rnd(TAU), .09); const b = rnd(.8, 1.2); kind.setColorAt(i / 6 | 0, tint.setRGB(b * rnd(.85, 1.25), b, b * rnd(.85, 1.15)));
   }
   for (let i = 0; i < NW; i++) { const q = groves[i % 6], k = rnd(.65, 1.15); at(c.twigs, i, q.s, q.d + rnd(-4, 4), Math.max(2.4, q.x + rnd(-3, 3)), k, k, rnd(-.7, .7), .12); }
   c.stones.forEach(im => { for (let i = 0; i < NR; i++) { const x = rnd(1.6, 15), k = rnd(.22, .5) * (1 + x * .04); at(im, i, Math.random() < .5 ? 1 : -1, d0 + rnd(CH), x, k * 1.2, k * .85, rnd(TAU), .2, -k * .35); } });
-  for (const im of [c.trees, c.twigs, ...c.stones]) im.instanceMatrix.needsUpdate = true; c.trees.instanceColor.needsUpdate = true;
+  for (const im of [...c.trees, c.twigs, ...c.stones]) im.instanceMatrix.needsUpdate = true; c.trees.forEach(t => { t.instanceColor.needsUpdate = true; }); setSigns(c);
 }
 for (let i = 0; i < NCH; i++) {
   const c = { g: new T.Group(), L: bankGeo(-1), R: bankGeo(1) }, inst = (geo, m, n) => { const im = new T.InstancedMesh(geo, m, n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; c.g.add(im); return im; };
-  mesh(c.L, M.snow, c.g); mesh(c.R, M.snow, c.g); c.trees = inst(farTree, M.vc, NT); c.twigs = inst(twigGeo, M.vc, NW); c.stones = rocks.map(k => inst(k, M.rock, NR));
+  mesh(c.L, M.snow, c.g); mesh(c.R, M.snow, c.g); c.trees = firKinds.map(k => inst(k, M.vc, NT / 6)); c.twigs = inst(twigGeo, M.vc, NW); c.stones = rocks.map(k => inst(k, M.rock, NR));
+  c.signs = [0, 1].map(() => { const g = new T.Group(); mesh(signG, signM[0], g).position.y = 1.75; mesh(new T.CylinderGeometry(.09, .1, 1.9, 10).translate(0, .8, -.1), M.brown, g); c.g.add(g); return g; });
   scene.add(c.g); chunks.push(c);
 }
 const layBanks = () => chunks.forEach((c, i) => dress(c, i * CH - 26));
@@ -346,7 +365,8 @@ const pig = (() => {
     else if (fall) { fl = [.27, .14, .5]; fr = [-.27, .1, .52]; hl = [.62, 1.0 + .06 * w, .1]; hr = [-.62, 1.05 - .06 * w, .1]; crouch = .38; rig.rotation.set(-.12, 0, .06 * w); }
     else if (sp) { fl = [.06, .12, .02]; fr = [-.06, .02, 0]; hl = [.12, 1.98, .06]; hr = [-.12, 1.98, .06]; rig.rotation.set(0, 0, 0); }
     else if (up) { fl = [.2, .2, -.22]; fr = [-.2, .02, .2]; hl = [.74, 1.36, .05]; hr = [-.74, 1.36, .05]; rig.rotation.set(.1, 0, -lean * .5); }
-    else { const a = Math.max(0, w), b = Math.max(0, -w); fl = [.14 + a * .32, a * .13, -a * .42 + b * .1]; fr = [-.14 - b * .32, b * .13, -b * .42 + a * .1]; hl = [.52, .82 + a * .14, .4 * w]; hr = [-.52, .82 + b * .14, -.4 * w]; rig.rotation.set(.16, 0, w * .1 - lean); }
+    else if (st === 'down') { const k = Math.sin(t * 9) * .02; fl = [.17, 0, .1]; fr = [-.17, 0, -.06]; hl = [.5, .95 + k, -.5]; hr = [-.5, .95 - k, -.5]; crouch = .2; rig.rotation.set(.42, 0, -lean * 1.2); }   // accroupi, bras en arrière
+    else { const a = Math.max(0, w), b = Math.max(0, -w); fl = [.14 + a * .32, a * .13, -a * .42 + b * .1]; fr = [-.14 - b * .32, b * .13, -b * .42 + a * .1]; hl = [.52, .82 + a * .14, .4 * w]; hr = [-.52, .82 + b * .14, -.4 * w]; rig.rotation.set(st === 'up' ? .34 : .16, 0, w * (st === 'up' ? .17 : .1) - lean); }
     body.position.y = -crouch + (menu || fall ? 0 : Math.abs(w) * .03);
     const y = body.position.y, L = (d, A, B, D) => d(S[0].set(...A), S[1].set(...B), S[2].set(...D));
     L(legL, [.16, .56 + y, 0], [.24, .42 + y * .5, .12], [fl[0], fl[1] + .24, fl[2] - .02]); L(legR, [-.16, .56 + y, 0], [-.24, .42 + y * .5, .12], [fr[0], fr[1] + .24, fr[2] - .02]);
@@ -421,12 +441,12 @@ const squirrelG = (() => { // écureuil roux, tourné vers +z, pattes avant pos�
 const pawG = merge([[tube([[0, 0, 0], [0, -.13, .04], [0, -.25, 0]], .06, 5, 8), 0xe07a36], [ball(.08, 0, -.27, .06, .85, .6, 1.5), 0x8e3f1a]]);
 const build = {
   rock() { const g = new T.Group(), m = mesh(pick(rocks), M.rock, g), k = rnd(.62, .78); m.scale.set(k, k * 1.35, k); m.rotation.y = rnd(TAU); mesh(ball(.5, 0, 0, 0, 1.6, .3, 1.5), M.snow, g); return g; },
-  fir() { const g = new T.Group(), m = mesh(G.fir, M.vc, g); m.scale.set(.85, rnd(.75, .95), .85); mesh(ball(.55, 0, 0, 0, 1.5, .3, 1.5), M.snow, g); return g; },
+  fir() { const g = new T.Group(), m = mesh(pick(firObs), M.vc, g), k = rnd(.78, .92); m.scale.set(k, rnd(.72, .98), k); m.rotation.y = rnd(TAU); mesh(ball(.55, 0, 0, 0, 1.5, .3, 1.5), M.snow, g); return g; },
   log() { const g = new T.Group(), m = mesh(G.log, M.vc, g); m.position.y = .3; return g; },
   hole(w, l) {
     const g = new T.Group(), sh = k => { const s = new T.Shape(), N = 15; for (let i = 0; i <= N; i++) { const a = i % N / N * TAU, r = k * (1 + .13 * Math.sin(i % N * 2.7)); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * w * r, Math.sin(a) * l * r); } return new T.ShapeGeometry(s).rotateX(-Math.PI / 2); };
     const a = mesh(sh(1.16), M.snow, g, false), b = mesh(sh(1.03), M.rim ||= patch(new T.MeshStandardMaterial({ color: 0x5fa9d2, roughness: .4 })), g, false), c = mesh(sh(.92), M.water, g, false);
-    a.position.y = .035; b.position.y = .045; c.position.y = .055; b.position.z = -.0; c.position.z = .1;
+    a.position.y = .07; b.position.y = .08; c.position.y = .09; b.position.z = -.0; c.position.z = .1;
     for (let i = 0; i < 3; i++) { const f = mesh(new T.CylinderGeometry(.2, .22, .08, 6), M.snow, g); f.position.set(rnd(-.5, .5) * w, .05, rnd(-.4, .4) * l); f.rotation.y = rnd(3); }
     return g;
   },
@@ -472,7 +492,7 @@ function drawPals() {
 function put(t, x, d, o = {}) {
   const h = halfAt(d); if (t !== 'log') x = clamp(x, -h, h);
   const e = { t, x, d, d0: d, y: 0, ...KIND[t], ...o };
-  e.m = t !== 'hole' && pool[t]?.length ? pool[t].pop() : build[t](o.w, o.l);
+  e.m = t !== 'hole' && pool[t]?.length > (t === 'fir' || t === 'rock' ? 5 : 0) ? pool[t].splice(Math.random() * pool[t].length | 0, 1)[0] : build[t](o.w, o.l);
   if (t === 'log') e.m.scale.x = (o.w || KIND.log.w) / KIND.log.w; e.m.rotation.set(0, 0, 0); e.m.visible = true; e.m.position.set(x, e.y, -999); scene.add(e.m); ents.push(e); if (t === 'ball') { e.v = .5; e.go = 0; gang(e); } return e;
 }
 function drop(e) { scene.remove(e.m); if (e.t === 'hole') e.m.traverse(o => o.isMesh && o.geometry.dispose()); else (pool[e.t] ||= []).push(e.m); }
@@ -638,7 +658,7 @@ $('mute').onclick = e => { e.currentTarget.blur(); audio(); muted = !muted; stor
 function step(dt) {
   time += dt; const run = state === 'run', fall = state === 'fall';
   if (run) {
-    slow = Math.max(0, slow - dt * .7); speed += (speedAt(dist) * (1 - slow * .45) * (1 - clamp(grade(dist), -.24, .24) * 1.1) - speed) * Math.min(1, dt * 1.8); safe = Math.max(0, safe - dt);
+    slow = Math.max(0, slow - dt * .7); speed += (speedAt(dist) * (1 - slow * .45) * (1 - clamp(grade(dist), -.44, .44) * .8) - speed) * Math.min(1, dt * 1.8); safe = Math.max(0, safe - dt);
     half = halfAt(dist); const dir = padDir() || (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.q || keys.a ? 1 : 0);
     steer += (dir * TURN - steer) * Math.min(1, dt * (dir ? 12 : 20)); tx = clamp(tx + steer * dt, -half, half);   // appui bref : petit écart ; appui long : grand virage
     comboT -= dt; if (comboT < 0) combo = 0;
@@ -655,7 +675,7 @@ function step(dt) {
   if (fall) { overT += dt; if (overT > 1.7) finish(); }
   if (run) { spawn(); gift(); }
   if (run) { const t = halfAt(dist + 13) < TIGHT + .5; if (t && !tight) say('Ça se resserre !'); tight = t;
-    const g = grade(dist + 5), dn = g < -.16 ? -1 : g > .16 ? 1 : 0; if (dn !== wasDown) { wasDown = dn; if (dn && slopes++ < 4) say(dn < 0 ? 'Descente !' : 'Ça grimpe !'); } }
+    const g = grade(dist + 5), dn = g < -.16 ? -1 : g > .16 ? 1 : 0; if (dn !== wasDown) { wasDown = dn; if (dn && slopes++ < 6) say(dn < 0 ? 'Descente !' : 'Ça grimpe !'); } }
   let onRamp = false;
   for (const e of ents) {
     if (e.t === 'skater' && !e.kick) { const o = e.x; e.x = Math.sin(time * e.sp + e.ph) * e.amp; e.dir = Math.sign(e.x - o); }
@@ -684,6 +704,7 @@ function step(dt) {
   if (run && !air && py > 0 && !onRamp) { air = true; vy = 0; spin = spun = 0; } // sorti du tremplin par le côté
   movePals(dt);
   // poudreuse
+  if (run && !air && grade(dist) < -.18 && Math.random() < .55) { const q = side(); spray(1, wx + q * .25, .06, .3, 2.2, .075); }   // gerbes de neige dans la descente
   if (run && !air) { if (Math.abs(vx) > 2.5 && Math.random() < .7) spray(1, wx, .06, .15, 1.5, .06); if (!trail.length || dist - trail[0].d > .28) { trail.unshift({ d: dist, x: wx }); if (trail.length > TR) trail.pop(); } } else if (air && trail[0] && !trail[0].gap) trail.unshift({ d: dist, x: wx, gap: 1 });
   if (trail.length > TR) trail.length = TR;
   for (const q of puffs) if (q.l > 0) { q.l -= dt * 1.7; q.v.y -= 7 * dt; q.p.addScaledVector(q.v, dt); q.p.z += speed * dt * .8; if (q.p.y < .02) { q.p.y = .02; q.v.y = 0; } }
@@ -705,7 +726,7 @@ function draw(dt) {
   }
   drawPals();
   // cochon : pose à 12 images/seconde, comme en stop-motion
-  poseT += dt; if (poseT > 1 / 12) { poseT %= 1 / 12; pig.pose(menu ? 'menu' : fall ? 'fall' : spun ? 'spin' : air ? 'air' : 'skate', time * (run ? .8 + speed / 28 : 1), clamp(vx * .055, -.4, .4)); uBoil.value.set(rnd(.02), rnd(.02)); }
+  poseT += dt; if (poseT > 1 / 12) { poseT %= 1 / 12; pig.pose(menu ? 'menu' : fall ? 'fall' : spun ? 'spin' : air ? 'air' : grade(dist) < -.14 ? 'down' : grade(dist) > .14 ? 'up' : 'skate', time * (run ? 1.15 : 1), clamp(vx * .055, -.4, .4)); uBoil.value.set(rnd(.02), rnd(.02)); }
   const want = menu ? -.35 : fall ? .3 : Math.PI - head; yaw += (want - yaw) * Math.min(1, dt * (fall ? 6 : 5));
   pig.root.position.set(wx, py, 0); pig.root.rotation.y = yaw + (run ? -clamp(vx * .09, -.7, .7) : 0) + spin + (state === 'fall' ? (1 - smooth(0, 1.5, overT)) * 9 : 0); pig.hat.visible = hatOn; pig.scarf.visible = scarfOn;
   pig.root.visible = !(safe > 0 && state === 'run' && Math.floor(time * 12) % 3 === 0);
@@ -717,7 +738,7 @@ function draw(dt) {
   camK += ((run ? 1 : 0) - camK) * Math.min(1, dt * 2.6); const k = camK * camK * (3 - 2 * camK), s = shake * shake * 1.5;
   view += (halfAt(dist + 6) - view) * Math.min(1, dt * 2);   // la caméra recule quand la rivière s'élargit
   gr += (grade(dist + 8) - gr) * Math.min(1, dt * 3); const gy = hill(dist);   // la caméra s'incline avec la pente
-  const yw = .24, pt = .6 - gr * (gr > 0 ? .3 : .55), D = lerp(35, 40, smooth(TIGHT, WIDE, view)), ah = 3.6, sy = Math.sin(yw), cy = Math.cos(yw);
+  const yw = .24, pt = .6 - gr * (gr > 0 ? .34 : .3), D = lerp(35, 40, smooth(TIGHT, WIDE, view)), ah = 3.6, sy = Math.sin(yw), cy = Math.cos(yw);
   // cadre à la fois le cochon et la rivière devant lui, le cochon ne quittant jamais l'image
   let a0 = wx * cy, a1 = a0; for (const d of [7, 14, 20]) { const u = mid(dist + d) * cy + d * sy; a0 = Math.min(a0, u); a1 = Math.max(a1, u); }
   const u0 = wx * cy, goal = (clamp((a0 + a1) / 2, u0 - 3, u0 + 3) - ah * sy) / cy;
