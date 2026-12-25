@@ -110,7 +110,7 @@ function patch(m, o = {}) {
   m.onBeforeCompile = s => {
     s.uniforms.uBend = uBend; s.uniforms.uDist = uDist; s.uniforms.uRim = uRim; s.uniforms.uBoil = uBoil; s.uniforms.uFuzz = { value: fuzzTex };
     const sh = o.shell || 0;
-    s.vertexShader = HILL + 'uniform vec2 uBend;varying vec2 vFz;varying float vGr,vHi;\n' + s.vertexShader
+    s.vertexShader = HILL + 'uniform vec2 uBend;varying vec2 vFz;varying float vGr;\n' + s.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFz=uv;${sh ? `transformed+=normalize(normal)*${(sh * (o.len || .05)).toFixed(4)};` : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);
@@ -118,11 +118,11 @@ function patch(m, o = {}) {
         wp=instanceMatrix*wp;
         #endif
         float hd=uDist-(modelMatrix*wp).z;vGr=(hill(hd+.2)-hill(hd-.2))/.4;
-        vHi=hill(hd);mvPosition.xyz+=viewMatrix[1].xyz*vHi;
+        mvPosition.xyz+=viewMatrix[1].xyz*hill(hd);
         ${m.isMeshStandardMaterial && !m.flatShading ? 'vNormal=normalize(vNormal+viewMatrix[2].xyz*vGr);' : ''}
         float bd=max(0.,-mvPosition.z-12.);mvPosition.xy+=vec2(uBend.x,-uBend.y)*bd*bd;gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader = 'uniform float uRim;uniform vec2 uBoil;uniform sampler2D uFuzz;varying vec2 vFz;varying float vGr,vHi;\n' + s.fragmentShader
-      .replace('#include <map_fragment>', `#include <map_fragment>\n${sh ? `if(texture2D(uFuzz,vFz*vec2(${o.fu || 3}.,${o.fv || 2}.)+uBoil).r<${(.3 + sh * .66).toFixed(3)})discard;diffuseColor.rgb*=${(.86 + sh * .26).toFixed(3)};` : ''}${o.ice ? `float gs=fract(vHi/.85+.12*sin(vFz.x*95.)+.05*sin(vFz.x*260.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.97,1.),smoothstep(0.,.07,gs)*(1.-smoothstep(.07,.62,gs))*clamp(abs(vGr)*2.6,0.,vGr>0.?.6:.78));` : ''}`)
+    s.fragmentShader = 'uniform float uRim;uniform vec2 uBoil;uniform sampler2D uFuzz;varying vec2 vFz;varying float vGr;\n' + s.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${sh ? `if(texture2D(uFuzz,vFz*vec2(${o.fu || 3}.,${o.fv || 2}.)+uBoil).r<${(.3 + sh * .66).toFixed(3)})discard;diffuseColor.rgb*=${(.86 + sh * .26).toFixed(3)};` : ''}`)
       .replace('#include <opaque_fragment>', `${m.isMeshStandardMaterial ? 'outgoingLight*=vGr>0.?vec3(1.+vGr*.45):mix(vec3(1.),vec3(.62,.74,.95),clamp(-vGr*2.2,0.,1.));' : ''}${o.rim ? `outgoingLight+=diffuseColor.rgb*pow(1.-abs(dot(normalize(vViewPosition),normal)),2.4)*${o.rim.toFixed(2)}*uRim;` : ''}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => JSON.stringify(o) + m.type + m.flatShading;
@@ -245,7 +245,7 @@ const peaks = new T.Group(); scene.add(peaks);
 }
 
 /* ---------- Rivière et berges ---------- */
-const ice = mesh(new T.PlaneGeometry(48, 170, 4, 170).rotateX(-Math.PI / 2), patch(new T.MeshStandardMaterial({ map: iceMap, roughness: .3, metalness: .05 }), { ice: 1 }), scene, false);
+const ice = mesh(new T.PlaneGeometry(48, 170, 4, 170).rotateX(-Math.PI / 2), patch(new T.MeshStandardMaterial({ map: iceMap, roughness: .3, metalness: .05 })), scene, false);
 ice.position.z = -68;
 { // reflet doux du ciel sur la glace, les yeux et les lames
   const s = new T.Scene(), dome = new T.Mesh(new T.SphereGeometry(50, 16, 12), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){vec3 c=mix(vec3(.85,.9,.95),vec3(.12,.35,.75),smoothstep(0.,.7,p.y));c+=3.*smoothstep(.93,.97,dot(p,normalize(vec3(-.5,.75,.5))));gl_FragColor=vec4(c,1.);}' }));
