@@ -361,7 +361,7 @@ const pig = (() => {
     bootL.position.set(...fl); bootR.position.set(...fr); bootL.rotation.set(fall ? -.9 : fl[1] * 2.2, .25, 0); bootR.rotation.set(fall ? -.9 : fr[1] * 2.2, -.25, 0);
     handL.position.set(hl[0], hl[1] + y, hl[2]); handR.position.set(hr[0], hr[1] + y, hr[2]);
     const wind = menu || fall ? .12 : .85; tail1.rotation.set(wind + .16 * Math.sin(t * 9), 0, .15 * Math.sin(t * 7)); tail2.rotation.set(wind * .8 + .18 * Math.sin(t * 8 + 1), 0, .2 + .15 * Math.sin(t * 6));
-    mouth.scale.y = 1; hat.rotation.z = .03 * Math.sin(t * 6);
+    mouth.scale.y = 1; hat.rotation.z = 0;   // le bonnet reste solidaire de la tête
     face.position.y = 0; const blink = (t % 3.4) < .12; face.children.forEach((m, i) => { if (i < 6) m.visible = !blink || i % 3 === 0; });
   }
   return { root, rig, hat, scarf, pose };
