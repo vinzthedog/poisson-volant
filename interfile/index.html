@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-style="claire">
 <head>
 <meta charset="utf-8">
 <title>Interfile</title>
-<meta name="claude:search" content="Interfile, jeu de moto vertical pour téléphone. On remonte en interfile un périphérique parisien à trois voies : le pouce droit déplace la moto, le pouce gauche freine, l'accélération est automatique. L'écran d'accueil permet de comparer et de jouer quatre directions artistiques : sodium (la partie passe du jour à la nuit), ligne claire, circuit jouet, signalétique. Genre : traffic rider, endless runner, arcade.">
+<meta name="claude:search" content="Interfile, jeu de moto vertical pour téléphone. On remonte en interfile un périphérique parisien à trois voies : le pouce droit déplace la moto, le pouce gauche freine, l'accélération est automatique. Dessin façon bande dessinée en ligne claire, avec bretelles, passages à quatre voies et chantiers. Genre : traffic rider, endless runner, arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c1a26">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Balsamiq+Sans:wght@400;700&family=Overpass:wght@600;800;900&family=Saira+Extra+Condensed:wght@500;800&display=swap">
@@ -19,7 +19,7 @@
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--out);transition:background .3s}
 body{display:grid;place-items:center;font:600 17px/1.35 var(--f);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
 #stage{position:relative;width:100%;height:100%;max-width:62vh;max-width:62dvh;overflow:hidden;background:var(--out);--t:max(14px,env(safe-area-inset-top,0px));--b:max(16px,env(safe-area-inset-bottom,0px))}
-#view{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .16s}.swap #view{opacity:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
 #touch{position:absolute;inset:0;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer;min-height:46px;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--cta);outline-offset:3px}
@@ -31,12 +31,7 @@ h1,h2,p,dl,dd{margin:0}
 #menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(var(--t) + 6px) 16px var(--b)}
 #menu h1{align-self:flex-start;font-size:clamp(38px,11vw,52px);line-height:1;font-weight:800;padding:12px 18px 8px}
 #pick{padding:14px 16px 10px}
-#pick header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#pick h2{font-size:29px;line-height:1.1;font-weight:800;text-align:center}
-.arr{flex:none;width:46px;border:0;background:none;padding:0;display:grid;place-items:center}.arr svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-#sw{display:flex;height:10px;margin:8px 0 10px;border-radius:5px;overflow:hidden}#sw i{flex:1}
-#stext{min-height:4.1em;font-weight:500}
-#dots{display:flex;justify-content:center;gap:4px;margin:2px 0 8px}#dots button{width:46px;border:0;background:none;padding:0;display:grid;place-items:center}#dots i{width:24px;height:24px;border-radius:50%;border:2px solid var(--ink)}#dots [aria-current=true] i{outline:3px solid var(--cta);outline-offset:2px}
+#pick ul{list-style:none;margin:0 0 8px;padding:0;font-weight:400}#pick li{padding:3px 0}#mbest{font-weight:700;color:var(--soft);margin-bottom:12px}
 .row{display:flex;justify-content:center;flex-wrap:wrap}
 /* en jeu */
 #hud{position:absolute;inset:0;pointer-events:none}
@@ -58,7 +53,7 @@ h1,h2,p,dl,dd{margin:0}
 #oscore{font-size:60px;line-height:1;font-weight:800;color:var(--soft);font-variant-numeric:tabular-nums;margin-bottom:12px}
 dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0 4px;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}dd{font-weight:800;text-align:right}dl{margin-bottom:16px}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:30px;background:#1c1a26;color:#fff;text-align:center}
-@media(max-height:640px){#stext{min-height:0;font-size:15px}#pads>div{height:88px}#dots{margin:0}}
+@media(max-height:640px){#pads>div{height:88px}}
 @media(prefers-reduced-motion:reduce){#flash.go{animation-duration:.2s;animation-name:fs}@keyframes fs{0%{opacity:.35}100%{opacity:0}}}
 </style>
 </head>
@@ -82,14 +77,14 @@ dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0 4px;bor
   <section id="menu">
     <h1 class="card">Interfile</h1>
     <div id="pick" class="card">
-      <header><button id="prev" class="arr" aria-label="Style précédent"><svg viewBox="0 0 26 26"><path d="M17 4 8 13l9 9"/></svg></button><h2 id="sname"></h2><button id="next" class="arr" aria-label="Style suivant"><svg viewBox="0 0 26 26"><path d="m9 4 9 9-9 9"/></svg></button></header>
-      <div id="sw"></div><p id="stext"></p><div id="dots"></div>
-      <button id="play" class="cta">Jouer dans ce style</button>
+      <ul><li><b id="hbrake"></b> : freiner</li><li><b id="hsteer"></b> : glisser la moto</li><li>L’accélération est automatique</li></ul>
+      <p id="mbest"></p>
+      <button id="play" class="cta">Jouer</button>
       <div class="row"><button class="sub ohand"></button><button class="sub osound"></button></div>
     </div>
   </section>
-  <section id="pause" class="modal" hidden><div class="card"><h2>Pause</h2><button id="resume" class="cta">Reprendre</button><div class="row"><button class="sub ohand"></button><button class="sub osound"></button><button id="quit" class="sub">Changer de style</button></div></div></section>
-  <section id="over" class="modal" hidden><div class="card"><h2 id="ohead"></h2><div id="oscore"></div><dl id="olist"></dl><button id="again" class="cta">Rejouer</button><div class="row"><button id="omenu" class="sub">Changer de style</button></div></div></section>
+  <section id="pause" class="modal" hidden><div class="card"><h2>Pause</h2><button id="resume" class="cta">Reprendre</button><div class="row"><button class="sub ohand"></button><button class="sub osound"></button><button id="quit" class="sub">Accueil</button></div></div></section>
+  <section id="over" class="modal" hidden><div class="card"><h2 id="ohead"></h2><div id="oscore"></div><dl id="olist"></dl><button id="again" class="cta">Rejouer</button><div class="row"><button id="omenu" class="sub">Accueil</button></div></div></section>
   <div id="fail" hidden>Ce navigateur n’affiche pas la 3D (WebGL). Essaie avec Safari ou Chrome à jour.</div>
 </main>
 <script src="three.min.js"></script>

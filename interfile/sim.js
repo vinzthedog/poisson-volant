@@ -172,7 +172,11 @@ class Sim {
   }
   scooter(c, dt) {
     const g = c.z - this.d; if (c.out === undefined && g > 0 && g < 16 && Math.abs(c.x - this.x) < 1.3) c.w = (c.w || 0) + dt;
-    if (c.w > .5 && c.out === undefined) { // il se range pour laisser passer
+    if (c.patience === undefined) { // caractère : poli, distrait ou borné (ne s'écarte jamais)
+      const r = this.rand(); c.patience = r < .3 ? this.rnd(.6, 1.4) : r < .65 ? this.rnd(3, 6.5) : Infinity;
+      if (c.patience === Infinity) c.v0 = c.v = this.rnd(50, 82) / KMH;
+    }
+    if (c.w > c.patience && c.out === undefined) { // il se range pour laisser passer
       const s = [-1.8, 1.8].map(o => c.x + o).find(x => !this.cars.some(o => o !== c && Math.abs(o.x - x) < 1.6 && Math.abs(o.z - c.z) < (o.L + c.L) / 2 + 2)); if (s !== undefined) { c.out = s; c.blink = Math.sign(s - c.x); this.on('yield'); }
     }
     let lim = c.v0;

@@ -18,7 +18,7 @@ Deuxième jeu, indépendant de Splash Fish : une moto remonte en interfile un p�
 | Fichier | Rôle |
 |---|---|
 | `interfile/index.html` | Page, menus et affichage |
-| `interfile/art.js` | Les 4 directions artistiques (`STYLES`) et les modèles 3D |
+| `interfile/art.js` | Le style du jeu (« Ligne claire ») et les modèles 3D ; trois autres styles restent dans `STYLES` |
 | `interfile/sim.js` | Règles : trafic, collisions, radars, score |
 | `interfile/game.js` | Commandes, son, boucle de jeu |
 | `interfile/three.min.js` | Bibliothèque 3D three.js r160 (licence MIT) |

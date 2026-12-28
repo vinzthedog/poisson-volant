@@ -4,7 +4,7 @@
 const $ = id => document.getElementById(id), root = document.documentElement;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('interfile.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('interfile.' + k, JSON.stringify(v)); } catch {} } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, art, sim, mode = 'menu', style = Math.max(0, STYLES.findIndex(s => s.id === store.get('styleId', 'sodium'))), lefty = store.get('lefty', false), sound = store.get('sound', true), best = store.get('best', 0);
+let renderer, art, sim, mode = 'menu', style = STYLES.findIndex(s => s.id === 'claire'), lefty = store.get('lefty', false), sound = store.get('sound', true), best = store.get('best', 0);
 let shake = 0, crashT = 0, last = 0, acc = 0, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, frames = 0, gantryN = -1, oncoming = [], blinkT = 0, toastT = 0, countT = 0, liftK = .2, night = 0, isDark = null;
 
 try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); }
@@ -32,7 +32,7 @@ const snd = {
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
 
 function toast(txt, cls = '') { const e = $('toast'); if (toastT > 0 && !cls && e.className.includes('work')) return; // les travaux passent avant
-  e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('go'); toastT = cls === 'work' ? 2.6 : 1.6; }
+  $('tip').hidden = true;  e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('go'); toastT = cls === 'work' ? 2.6 : 1.6; }
 const events = {
   gone(c) { if (c.o) art.free(c.o); c.o = null; },
   pass(c, close) {
@@ -53,17 +53,16 @@ function newSim() {
   const S = STYLES[style]; sim = new Sim({ lenScale: S.toy ? .84 : 1, pace: S.pace || 1, on: (e, ...a) => events[e]?.(...a) }); gantryN = -1; crashT = 0; shake = 0;
 }
 function setStyle(i) {
-  style = (i + STYLES.length) % STYLES.length; store.set('styleId', STYLES[style].id); const S = STYLES[style];
+  style = (i + STYLES.length) % STYLES.length; const S = STYLES[style];
   oncoming = []; sim = null; art.set(style); newSim(); sim.d = 0;
   for (let k = 0; k < 11; k++) { const t = ['citadine', 'berline', 'suv', 'van', 'berline'][k % 5], o = art.vehicle(t, k * 5 + 1, true); o.position.x = [-8.2, -11.6, -15.1][k % 3]; oncoming.push({ o, z: k * 27 + Math.random() * 12, v: 13 + (k % 3) * 2 }); }
-  root.dataset.style = S.id; $('sname').textContent = S.name; $('stext').textContent = S.text;
-  $('sw').innerHTML = S.sw.map(c => `<i style="background:${c}"></i>`).join('');
-  document.querySelectorAll('#dots button').forEach((b, k) => b.setAttribute('aria-current', k === style));
+  root.dataset.style = S.id;
   for (let k = 0; k < 120; k++) { sim.auto(); sim.step(1 / 60); }
 }
 
 // --- États ---
 function show(m) {
+  $('mbest').textContent = best ? 'Record : ' + fmt(best) : 'Pas encore de record';
   mode = m; for (const id of ['menu', 'pause', 'over']) $(id).hidden = id !== m; $('hud').hidden = m === 'menu' || m === 'over'; $('pads').hidden = !(m === 'play'); $('bpause').hidden = m !== 'play'; held.clear(); if (sim) sim.brake = false; pads();
 }
 function play() { snd.on(); newSim(); show('play'); countT = 4.5; $('tip').hidden = false; toastT = 0; $('toast').className = ''; }
@@ -88,21 +87,15 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('touch')
 for (const t of ['touchstart', 'touchmove', 'contextmenu']) $('touch').addEventListener(t, e => e.preventDefault(), { passive: false });
 addEventListener('keydown', e => {
   const k = e.code; if (k === 'ArrowLeft' || k === 'KeyA') keys.l = 1; else if (k === 'ArrowRight' || k === 'KeyD') keys.r = 1; else if (k === 'ArrowDown' || k === 'Space') keys.b = 1; else if (k === 'Escape' && mode === 'play') return show('pause'); else return;
-  if (mode === 'play') { e.preventDefault(); pads(); } else if (mode === 'menu' && !e.repeat && keys.l) go(-1); else if (mode === 'menu' && !e.repeat && keys.r) go(1);
+  if (mode === 'play') { e.preventDefault(); pads(); }
 });
 addEventListener('keyup', e => { const k = e.code; if (k === 'ArrowLeft' || k === 'KeyA') keys.l = 0; if (k === 'ArrowRight' || k === 'KeyD') keys.r = 0; if (k === 'ArrowDown' || k === 'Space') keys.b = 0; pads(); });
 addEventListener('blur', () => { keys.l = keys.r = keys.b = 0; held.clear(); pads(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') show('pause'); snd.ac?.suspend(); } else if (mode === 'menu' || sound) snd.ac?.resume(); });
 
-let busy = false;
-function go(n, abs) { if (busy) return; busy = true; stage.classList.add('swap'); setTimeout(() => { setStyle(abs ?? style + n); stage.classList.remove('swap'); busy = false; }, 170); }
-$('dots').innerHTML = STYLES.map((s, i) => `<button aria-label="${s.name}" data-i="${i}"><i style="background:linear-gradient(135deg,${s.sw[0]} 50%,${s.sw[1]} 50%)"></i></button>`).join('');
-$('dots').onclick = e => { const b = e.target.closest('button'); if (b) go(0, +b.dataset.i); };
-$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
-let sx = null; $('menu').addEventListener('pointerdown', e => sx = e.clientX); $('menu').addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 50) go(e.clientX < sx ? 1 : -1); sx = null; });
 $('play').onclick = play; $('again').onclick = play; $('bpause').onclick = () => show('pause'); $('resume').onclick = () => { snd.on(); show('play'); };
 const menu = () => { show('menu'); newSim(); }; $('quit').onclick = menu; $('omenu').onclick = menu;
-function opts() { document.querySelectorAll('.osound').forEach(b => { b.textContent = sound ? 'Son activé' : 'Son coupé'; b.setAttribute('aria-pressed', sound); }); document.querySelectorAll('.ohand').forEach(b => { b.textContent = lefty ? 'Frein à droite' : 'Frein à gauche'; }); stage.classList.toggle('lefty', lefty); }
+function opts() { document.querySelectorAll('.osound').forEach(b => { b.textContent = sound ? 'Son activé' : 'Son coupé'; b.setAttribute('aria-pressed', sound); }); document.querySelectorAll('.ohand').forEach(b => { b.textContent = lefty ? 'Frein à droite' : 'Frein à gauche'; }); stage.classList.toggle('lefty', lefty); $('hbrake').textContent = lefty ? 'Pouce droit' : 'Pouce gauche'; $('hsteer').textContent = lefty ? 'Pouce gauche' : 'Pouce droit'; }
 document.querySelectorAll('.osound').forEach(b => b.onclick = () => { sound = !sound; store.set('sound', sound); snd.on(); if (snd.out) snd.out.gain.value = sound ? .7 : 0; opts(); });
 document.querySelectorAll('.ohand').forEach(b => b.onclick = () => { lefty = !lefty; store.set('lefty', lefty); opts(); }); opts();
 
@@ -149,6 +142,6 @@ function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w ||
 if (renderer) {
   art = new Art(renderer); art.w = stage.clientWidth; art.h = stage.clientHeight; setStyle(style); show('menu'); const ro = new ResizeObserver(size); ro.observe(stage); size(); requestAnimationFrame(loop);
   document.fonts?.load('800 80px Overpass').then(() => { gantryN = -1; }).catch(() => {});
-  window.interfile = { get sim() { return sim; }, art, go, play, setStyle, get mode() { return mode; } };
+  window.interfile = { get sim() { return sim; }, art, play, setStyle, get mode() { return mode; } };
 }
 }
