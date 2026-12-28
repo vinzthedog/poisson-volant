@@ -91,7 +91,7 @@ const fmt = n => Math.floor(n).toLocaleString('fr-FR');
 
 // --- Commandes : un pouce freine, l'autre déplace la moto ---
 const held = new Map(), stage = $('stage'), keys = {};
-function pads() { let b = false, s = null; for (const h of held.values()) if (h.k === 'brake') b = true; else s = h; b ||= !!keys.b; if (mode === 'play' && sim) sim.brake = b; $('pbrake').classList.toggle('on', b); $('psteer').classList.toggle('on', !!s); }
+function pads() { let b = false, s = null; for (const h of held.values()) if (h.k === 'brake') b = true; else s = h; b ||= !!keys.b; if (mode === 'play' && sim) sim.brake = b; $('pbrake').classList.toggle('on', b); }
 $('touch').addEventListener('pointerdown', e => {
   if (mode !== 'play') return; e.preventDefault(); snd.on(); const r = stage.getBoundingClientRect(), left = (e.clientX - r.left) / r.width < .45; try { $('touch').setPointerCapture(e.pointerId); } catch {}
   held.set(e.pointerId, { k: left !== lefty ? 'brake' : 'steer', x: e.clientX }); pads();
