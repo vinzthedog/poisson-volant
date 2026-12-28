@@ -11,20 +11,27 @@ try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, power
 catch { $('fail').hidden = false; }
 
 // --- Son : tout est synthétisé ---
+const phone = matchMedia('(pointer:coarse)').matches;
 const snd = {
+  // Sur téléphone : reprend le son après une coupure, et joue même si l'iPhone est en mode silencieux.
+  wake() {
+    if (this.ac && this.ac.state !== 'running') this.ac.resume().catch(() => {});
+    if (sound && phone && !navigator.audioSession) { if (!this.mute) { const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 0; i < n; i++) b.setUint8(44 + i, 128); this.mute = new Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }))); this.mute.loop = true; this.mute.setAttribute('playsinline', ''); } if (this.mute.paused) this.mute.play().catch(() => {}); }
+    else if (!sound) this.mute?.pause();
+  },
   on() {
-    if (this.ac) { this.ac.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const a = this.ac = new AC();
-    this.out = a.createGain(); this.out.gain.value = sound ? .7 : 0; this.out.connect(a.destination);
+    if (this.ac) { this.wake(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = sound ? 'playback' : 'ambient'; } catch {} const a = this.ac = new AC(); this.wake();
+    this.out = a.createGain(); this.out.gain.value = sound ? .7 : 0; if (phone) { const c = a.createDynamicsCompressor(), g = a.createGain(); c.threshold.value = -20; c.ratio.value = 6; g.gain.value = 1.7; this.out.connect(c).connect(g).connect(a.destination); } else this.out.connect(a.destination);
     const n = this.noise = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), q = n.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1;
     this.eg = a.createGain(); this.eg.gain.value = 0; const lp = this.lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; this.eg.connect(lp).connect(this.out);
-    this.osc = [['sawtooth', 1, .5], ['square', .5, .35], ['sawtooth', 2.01, .16]].map(([t, m, g]) => { const o = a.createOscillator(), k = a.createGain(); o.type = t; k.gain.value = g; o.connect(k).connect(this.eg); o.start(); o.m = m; return o; });
+    this.osc = [['sawtooth', 1, .5], ['square', .5, .35], ['sawtooth', 2.01, phone ? .4 : .16], ...(phone ? [['sawtooth', 4.02, .34], ['square', 6, .12]] : [])].map(([t, m, g]) => { const o = a.createOscillator(), k = a.createGain(); o.type = t; k.gain.value = g; o.connect(k).connect(this.eg); o.start(); o.m = m; return o; });
     const w = a.createBufferSource(); w.buffer = n; w.loop = true; const bp = this.bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .5; this.wg = a.createGain(); this.wg.gain.value = 0; w.connect(bp).connect(this.wg).connect(this.out); w.start();
   },
   engine(v, brake, live) {
     if (!this.ac) return; const t = this.ac.currentTime, k = v * 3.6, G = [0, 38, 66, 96, 128, 230]; let g = 0; while (k > G[g + 1] && g < 4) g++;
     const r = (k - G[g] * .55) / (G[g + 1] - G[g] * .55), f = 52 + 92 * Math.min(1, Math.max(0, r)); this.osc.forEach(o => o.frequency.setTargetAtTime(f * o.m, t, .05));
-    this.eg.gain.setTargetAtTime(live ? (brake ? .06 : .15) : 0, t, .08); this.lp.frequency.setTargetAtTime(brake ? 380 : 500 + r * 1100, t, .08); this.wg.gain.setTargetAtTime(live ? Math.min(.2, v * v * .0001) : 0, t, .1); this.bp.frequency.setTargetAtTime(300 + v * 22, t, .1);
+    this.eg.gain.setTargetAtTime(live ? (brake ? .06 : .15) : 0, t, .08); this.lp.frequency.setTargetAtTime((brake ? 380 : 500 + r * 1100) * (phone ? 2.2 : 1), t, .08); this.wg.gain.setTargetAtTime(live ? Math.min(.2, v * v * .0001) : 0, t, .1); this.bp.frequency.setTargetAtTime(300 + v * 22, t, .1);
   },
   siren(t, g, dx) { // deux-tons français
     if (!this.ac) return; const a = this.ac, n = a.currentTime;
@@ -100,12 +107,13 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const k = e.code; if (k === 'ArrowLeft' || k === 'KeyA') keys.l = 0; if (k === 'ArrowRight' || k === 'KeyD') keys.r = 0; if (k === 'ArrowDown' || k === 'Space') keys.b = 0; pads(); });
 addEventListener('blur', () => { keys.l = keys.r = keys.b = 0; held.clear(); pads(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') show('pause'); snd.ac?.suspend(); } else if (mode === 'menu' || sound) snd.ac?.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') show('pause'); snd.ac?.suspend(); snd.mute?.pause(); } else if (mode === 'menu' || sound) snd.ac?.resume(); });
 
 $('play').onclick = play; $('again').onclick = play; $('bpause').onclick = () => show('pause'); $('resume').onclick = () => { snd.on(); show('play'); };
 const menu = () => { show('menu'); newSim(); }; $('quit').onclick = menu; $('omenu').onclick = menu;
 function opts() { document.querySelectorAll('.osound').forEach(b => { b.textContent = sound ? 'Son activé' : 'Son coupé'; b.setAttribute('aria-pressed', sound); }); document.querySelectorAll('.ohand').forEach(b => { b.textContent = lefty ? 'Frein à droite' : 'Frein à gauche'; }); stage.classList.toggle('lefty', lefty); $('hbrake').textContent = lefty ? 'Pouce droit' : 'Pouce gauche'; $('hsteer').textContent = lefty ? 'Pouce gauche' : 'Pouce droit'; }
-document.querySelectorAll('.osound').forEach(b => b.onclick = () => { sound = !sound; store.set('sound', sound); snd.on(); if (snd.out) snd.out.gain.value = sound ? .7 : 0; opts(); });
+document.querySelectorAll('.osound').forEach(b => b.onclick = () => { sound = !sound; store.set('sound', sound); snd.on(); try { if (navigator.audioSession) navigator.audioSession.type = sound ? 'playback' : 'ambient'; } catch {} if (snd.out) snd.out.gain.value = sound ? .7 : 0; if (sound) snd.tone([660, 880], .18, .12, 0, 'triangle'); opts(); });
+for (const t of ['pointerup', 'touchend', 'click']) window.addEventListener(t, () => { if (snd.ac && !document.hidden) snd.wake(); }, true);
 document.querySelectorAll('.ohand').forEach(b => b.onclick = () => { lefty = !lefty; store.set('lefty', lefty); opts(); }); opts();
 
 // --- Boucle ---
