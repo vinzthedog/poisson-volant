@@ -11,6 +11,18 @@ Jeu mobile : un poisson volant saute au-dessus des vagues et évite les obstacle
 
 Le jeu fonctionne aussi **sans** Supabase. Tant que `SUPA_URL` est vide, il n'y a pas de compte et la progression reste sur le téléphone.
 
+## 🏍️ Interfile (dossier `interfile/`)
+
+Deuxième jeu, indépendant de Splash Fish : une moto remonte en interfile un périphérique à 3 voies. Une fois le site en ligne, il se trouve à l'adresse `…/interfile/`.
+
+| Fichier | Rôle |
+|---|---|
+| `interfile/index.html` | Page, menus et affichage |
+| `interfile/art.js` | Les 4 directions artistiques (`STYLES`) et les modèles 3D |
+| `interfile/sim.js` | Règles : trafic, collisions, radars, score |
+| `interfile/game.js` | Commandes, son, boucle de jeu |
+| `interfile/three.min.js` | Bibliothèque 3D three.js r160 (licence MIT) |
+
 ---
 
 ## Mise en route (≈ 20 minutes, une seule fois)
