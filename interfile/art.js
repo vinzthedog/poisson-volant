@@ -174,9 +174,13 @@ const SPECS = {
   taxi: { L: 4.6, W: 1.8, H: 1.42, nose: -.8, tail: 1.75, belt: .86 },
   van: { L: 5.3, W: 2, H: 2.45 },
   truck: { L: 8.6, W: 2.4, H: 3.45 },
-  scooter: { L: 1.9, W: .72, H: 1.7 },
+  scooter: { L: 1.9, W: .72, H: 1.7 }, moto: { L: 2.1, W: .76, H: 1.7 },
+  semi: { L: 15.6, W: 2.5, H: 4 },
+  police: { L: 4.6, W: 1.82, H: 1.46, nose: -.8, tail: 1.75, belt: .86 },
+  samu: { L: 5.3, W: 1.96, H: 2.45 }, pompiers: { L: 5.3, W: 1.96, H: 2.45 },
 };
 
+const BIKES = { scooter: 1, moto: 1 }, VANS = { van: 1, samu: 1, pompiers: 1 }, RESCUE = { police: 1, samu: 1, pompiers: 1 };
 class Art {
   constructor(renderer) {
     this.r = renderer;
@@ -576,7 +580,7 @@ class Art {
   burst(x, y, z, n) { for (let i = 0; i < n; i++) { const s = this.sp[this.spi++ % 60]; s.t = .35 + Math.random() * .4; s.p = [x, y, z]; s.v = [(Math.random() - .5) * 7, Math.random() * 5, Math.random() * 9]; } }
 
   // --- Véhicules ---
-  spec(t) { const s = SPECS[t]; return this.S.toy && t !== 'scooter' ? { ...s, L: s.L * .84, H: s.H * 1.14 } : s; }
+  spec(t) { const s = SPECS[t]; return this.S.toy && !BIKES[t] ? { ...s, L: s.L * .84, H: s.H * 1.14 } : s; }
   vehicleGeo(t) {
     if (this.geos[t]) return this.geos[t];
     const S = this.S, C = S.c, s = SPECS[t], p = new Builder(), d = new Builder(), g = new Builder(), h = new Builder(), L = s.L, W = s.W, z = L / 2;
@@ -590,7 +594,7 @@ class Art {
     });
     const plate = y => { d.outline = false; d.box(.56, .15, .04, 0, y, z + .05, C.plate); d.box(.06, .15, .045, -.27, y, z + .052, '#1a49b8'); d.outline = true; };
     if (s.belt) {
-      const B = s.belt, H = s.H, a = s.nose, e = Math.min(s.tail, z - .06), est = t === 'berline' || t === 'taxi';
+      const B = s.belt, H = s.H, a = s.nose, e = Math.min(s.tail, z - .06), est = t === 'berline' || t === 'taxi' || t === 'police';
       p.side([[-z, .3], [-z, B - .2], [-z + .25, B - .09], [a, B], [z - .05, B + .03], [z, B - .12], [z, .3]], W, '#fff', { r, bevel: bev });
       const top = est ? [[a, B - .06], [a + .85, H], [e - .95, H], [e, B - .06]] : [[a, B - .06], [a + .75, H], [e - .3, H], [e + .06, B - .06]];
       const tp = { taper: .24, y0: B, r: r * .9, bevel: bev };
@@ -605,12 +609,29 @@ class Art {
       if (t === 'taxi') { d.emit = '#36c26a'; d.box(.62, .2, .22, 0, H + .1, .3, '#36c26a'); d.emit = null; g.quad(1.5, 1, 0, H + .12, .5, 0, '#1a7a3a'); }
       if (t === 'suv') [-1, 1].forEach(q => d.box(.05, .06, 1.6, q * .62, H + .04, .3, C.dark));
       d.cyl(.05, .05, .12, -W / 2 + .4, .27, z + .03, C.metal, 6, Math.PI / 2);
-    } else if (t === 'van') {
+      if (t === 'police') { d.outline = false; for (const q of [-1, 1]) { d.box(.03, .2, L - .5, q * (W / 2 + .005), .66, 0, '#1b4fc4'); d.box(.032, .07, L - .5, q * (W / 2 + .006), .52, 0, '#d8261c'); } d.box(W - .7, .1, .03, 0, .73, z + .05, '#1b4fc4'); d.outline = true; d.box(1.2, .07, .3, 0, H + .05, .3, C.dark); }
+    } else if (VANS[t]) {
       p.side([[-z, .35], [-z, 1.05], [-z + .75, 1.25], [-z + 1.5, 2.4], [z - .03, 2.45], [z, .35]], W, '#fff', { r, bevel: bev, taper: .03, y0: 1 });
       d.outline = false; d.quad(1.7, 1.05, 0, 1.8, -z + 1.06, Math.PI, C.glass, .55); d.box(W + .02, .62, .95, 0, 1.75, -z + 1.75, C.glass);
       [-1, 1].forEach(q => d.box(.7, .6, .04, q * .44, 1.75, z - .005, C.glass)); d.box(.03, 1.9, .05, 0, 1.4, z, C.dark); d.box(.05, .3, .07, .12, 1.15, z + .01, C.dark); d.outline = true;
       d.box(W, .22, .16, 0, .42, z, C.dark); d.box(W, .22, .1, 0, .42, -z, C.dark); tails(1.05, .16, .55, .06); plate(.72);
       [-1, 1].forEach(q => d.box(.2, .34, .12, q * (W / 2 + .12), 1.5, -z + 1.1, C.dark)); wheels([-z + .95, z - 1.05], wr + .03);
+      if (t !== 'van') { // ambulance et pompiers : bandes et triangle arrière
+        const a = t === 'samu' ? '#ffcc00' : '#ffd21f', c2 = t === 'samu' ? '#1b4fc4' : '#ffffff'; d.outline = false;
+        for (const q of [-1, 1]) { d.box(.03, .3, L - 1, q * (W / 2 + .01), 1.12, .3, a); d.box(.032, .12, L - 1, q * (W / 2 + .012), .84, .3, c2); }
+        for (let i = 0; i < 7; i++) d.box((W - .5) / 7, .2, .03, -(W - .5) / 2 + (i + .5) * (W - .5) / 7, .98, z + .02, i % 2 ? a : t === 'samu' ? '#1b4fc4' : '#d8261c');
+        d.outline = true; d.box(1.5, .1, .4, 0, 2.5, -z + 1.9, C.dark); d.box(1.5, .08, .25, 0, 2.48, z - .3, C.dark);
+      }
+    } else if (t === 'semi') { // poids lourd : tracteur et longue remorque
+      p.box(W, 2.75, 12.2, 0, 2.55, z - 6.1, '#fff', 4); d.outline = false;
+      for (const q of [-1, 1]) { d.box(.03, .5, 11.4, q * (W / 2 + .01), 2.9, z - 6.1, C.line, 4); d.box(.03, .16, 11.4, q * (W / 2 + .01), 2.4, z - 6.1, C.line, 4); }
+      d.box(W - .14, 2.55, .03, 0, 2.55, z + .01, C.line); d.box(.05, 2.55, .06, 0, 2.55, z + .02, C.dark); for (const q of [-.85, -.45, .45, .85]) d.box(.05, 2.4, .07, q, 2.55, z + .03, C.metal);
+      for (const q of [-1, 1]) for (let i = 0; i < 4; i++) d.box(.12, .3, .05, q * (W / 2 - .1), 1.5 + i * .62, z + .04, i % 2 ? '#ffffff' : '#d8121b');
+      for (let i = 0; i < 8; i++) d.box(W / 8, .2, .05, -W / 2 + (i + .5) * W / 8, .98, z + .03, i % 2 ? '#ffffff' : '#d8121b'); d.outline = true;
+      d.box(W - .3, .28, 12, 0, 1.03, z - 6.2, C.dark); for (const q of [-1, 1]) { d.box(.5, .7, .04, q * (W / 2 - .3), .45, z - .15, C.dark); d.box(.06, .5, 4, q * (W / 2 - .06), .7, z - 7.2, C.metal); }
+      p.side([[-z, .6], [-z, 2.3], [-z + .3, 3.5], [-z + 1.2, 3.85], [-z + 2.3, 3.85], [-z + 2.3, .6]], W - .06, '#fff', { r: .18, bevel: .07 }); d.outline = false; d.box(W - .35, .95, .06, 0, 2.65, -z + .1, C.glass); for (const q of [-1, 1]) d.box(.03, .75, .9, q * (W / 2 - .01), 2.6, -z + .95, C.glass); d.outline = true;
+      for (const q of [-1, 1]) d.box(.22, .7, .16, q * (W / 2 + .16), 2.6, -z + .5, C.dark);
+      tails(.68, .5, .2, .1); plate(.72); wheels([-z + 1.1, -z + 3.3, z - 1.3, z - 2.5, z - 3.7], .5);
     } else if (t === 'truck') {
       p.box(W, 2.55, 6.4, 0, 2.15, 1.1, '#fff', 2); d.outline = false; [-1, 1].forEach(q => d.box(.03, 1.9, 5.6, q * (W / 2 + .01), 2.15, 1.1, C.line));
       d.box(W - .16, 2.36, .03, 0, 2.15, z + .01, C.line); d.box(.04, 2.36, .06, 0, 2.15, z + .01, C.dark); [-1, 1].forEach(q => d.box(.05, 2.2, .07, q * .5, 2.15, z + .02, C.metal));
@@ -622,36 +643,43 @@ class Art {
   vehicle(t, ci, front) {
     const key = t + (front ? 'F' : ''), S = this.S, C = S.c; let o = (this.pool[key] ||= []).pop();
     if (!o) {
-      if (t === 'scooter') o = this.buildBike(true);
+      if (BIKES[t]) o = this.buildBike(t);
       else {
         const G = this.vehicleGeo(t); o = new T.Group(); o.paint = this.mesh(G.p, this.vc); o.add(o.paint, this.mesh(G.d, this.vc));
         if (S.outline) o.add(this.mesh(G.pi, this.ink, false), this.mesh(G.di, this.ink, false));
         if (S.cyc) { const g = this.mesh(front ? G.h : G.g, this.glow, false); g.renderOrder = 4; o.add(g); }
         if (S.toy) o.scale.set(1, 1.14, .84);
         const s = SPECS[t]; o.bl = [-1, 1].map(e => {
-          const b = new Builder(), y = t === 'truck' ? 1.05 : t === 'van' ? 1.45 : s.belt + .02, x = e * (s.W / 2 - .02);
+          const b = new Builder(), y = t === 'truck' ? 1.05 : t === 'semi' ? 1.3 : VANS[t] ? 1.45 : s.belt + .02, x = e * (s.W / 2 - .02);
           b.box(.3, .24, .12, x, y, s.L / 2 + .05, C.blink); b.box(.14, .2, .3, x, y - .2, -s.L / 2 + .5, C.blink);
           const g = new T.Group(); g.add(this.mesh(b.geo(), this.flat, false)); const h = new Builder(); h.quad(2.6, 2.6, x, y, s.L / 2 + .2, 0, !S.ortho ? '#ff9a1a' : '#000'); const m = this.mesh(h.geo(), this.glowB, false); m.renderOrder = 5; g.add(m);
           if (S.ortho) { const a = new Builder(); for (let i = 0; i < 3; i++) a.add(new T.CircleGeometry(.55, 3), C.blink, a.at(e * (s.W / 2 + .7 + i * .62), .06, 0, -Math.PI / 2, 0, e > 0 ? 0 : Math.PI)); g.add(this.mesh(a.geo(), this.flat, false)); }
           g.visible = false; o.add(g); return g;
         });
+        if (RESCUE[t]) { // gyrophares et inscription
+          const y = t === 'police' ? s.H + .16 : 2.63, zs = t === 'police' ? [.3] : [-s.L / 2 + 1.9, s.L / 2 - .3];
+          o.beacon = [-1, 1].map(e => { const b = new Builder(), h = new Builder(), g = new T.Group(); for (const q of zs) { b.box(.42, .2, .26, e * (t === 'police' ? .36 : .5), y, q, '#4f9dff'); h.quad(S.toon ? 2 : 3.4, S.toon ? 1.7 : 2.8, e * .45, y, q + .2, 0, '#2468ff'); } g.add(this.mesh(b.geo(), this.flat, false)); if (!S.ortho) { const m = this.mesh(h.geo(), this.glowB, false); m.renderOrder = 6; g.add(m); } o.add(g); return g; });
+          const tx = this.canvasTex(256, 64), x = tx.x; x.font = '900 52px Overpass,Arial'; x.textAlign = 'center'; if (t !== 'police') { x.fillStyle = t === 'samu' ? '#1b4fc4' : '#8f1410'; x.fillRect(0, 0, 256, 64); } x.fillStyle = '#ffffff'; x.fillText(t.toUpperCase(), 128, 50, 246);
+          const q = this.panel(tx, t === 'police' ? .8 : 1.5, t === 'police' ? .2 : .36); q.position.set(0, t === 'police' ? .74 : 2.22, s.L / 2 + .07); if (t === 'police') { q.scale.set(1.5, 1.5, 1); q.position.set(0, .36, s.L / 2 + .08); } o.add(q);
+        }
         if (!front) { // feux stop
-          const b = new Builder(), h = new Builder(), y = t === 'truck' ? .62 : t === 'van' ? 1.05 : s.belt - .16, c = S.ortho ? '#ff2a1a' : '#ff4a2c'; o.stop = new T.Group();
-          for (const e of [-1, 1]) { const x = e * (s.W / 2 - (t === 'van' ? .14 : .34)); b.box(t === 'van' ? .2 : .46, t === 'van' ? .6 : .3, .1, x, y, s.L / 2 + .06, c); h.quad(S.toon ? 1.15 : 2.1, S.toon ? .95 : 1.6, x, y, s.L / 2 + .2, 0, '#ff2a12'); }
+          const b = new Builder(), h = new Builder(), y = t === 'truck' ? .62 : t === 'semi' ? .68 : VANS[t] ? 1.05 : s.belt - .16, c = S.ortho ? '#ff2a1a' : '#ff4a2c'; o.stop = new T.Group();
+          for (const e of [-1, 1]) { const x = e * (s.W / 2 - (VANS[t] ? .14 : .34)); b.box(VANS[t] ? .2 : .46, VANS[t] ? .6 : .3, .1, x, y, s.L / 2 + .06, c); h.quad(S.toon ? 1.15 : 2.1, S.toon ? .95 : 1.6, x, y, s.L / 2 + .2, 0, '#ff2a12'); }
           if (s.belt) b.box(.5, .07, .06, 0, s.belt + .06, Math.min(s.tail, s.L / 2 - .06) + .1, c);
           o.stop.add(this.mesh(b.geo(), this.flat, false)); if (!S.ortho) { const m = this.mesh(h.geo(), this.glowB, false); m.renderOrder = 5; o.stop.add(m); } o.add(o.stop);
         }
       }
       o.key = key;
     }
-    if (o.paint) { const pal = t === 'truck' ? C.truck : t === 'van' ? [C.paint[0], '#f4f1ea', '#f4f1ea', C.paint[2]] : t === 'taxi' ? [S.toon || S.toy ? '#2a2836' : S.ortho ? '#ffcc00' : '#15141b'] : C.paint; o.paint.material = this.paint(pal[ci % pal.length]); o.bl.forEach(b => b.visible = false); if (o.stop) o.stop.visible = false; }
+    if (o.paint) { const pal = RESCUE[t] ? [S.ortho ? { police: '#ffffff', samu: '#ffffff', pompiers: '#d8121b' }[t] : t === 'pompiers' ? '#d8201c' : '#fbf8f0'] : t === 'truck' || t === 'semi' ? C.truck : t === 'van' ? [C.paint[0], '#f4f1ea', '#f4f1ea', C.paint[2]] : t === 'taxi' ? [S.toon || S.toy ? '#2a2836' : S.ortho ? '#ffcc00' : '#15141b'] : C.paint; o.paint.material = this.paint(pal[ci % pal.length]); o.bl.forEach(b => b.visible = false); if (o.stop) o.stop.visible = false; }
     o.rotation.set(0, front ? Math.PI : 0, 0); this.scene.add(o); return o;
   }
   free(o) { this.scene.remove(o); this.pool[o.key].push(o); }
 
-  buildBike(courier) {
-    const S = this.S, C = S.c, b = new Builder(), k = S.toy ? 1.25 : 1, A = courier ? C.bag : C.bike;
-    const suit = courier ? C.metal : C.suit;
+  buildBike(kind) {
+    const courier = kind === 'scooter', moto = kind === 'moto', pickC = a => a[Math.random() * a.length | 0];
+    const S = this.S, C = S.c, b = new Builder(), k = S.toy ? 1.25 : 1, A = moto ? pickC(C.paint) : courier ? pickC([C.bag, C.bag, C.paint[0], C.paint[1]]) : C.bike, bag = pickC([C.bag, C.bag, C.paint[1], C.paint[0]]);
+    const suit = courier ? pickC([C.metal, C.dark, C.paint[4]]) : moto ? pickC([C.dark, '#5b3a34', C.metal, C.bike2]) : C.suit;
     // roues, cadre
     b.cyl(.33, .33, .17 * k, 0, .33, .68, C.tyre, 16, 0, Math.PI / 2); b.cyl(.33, .33, .13 * k, 0, .33, -.72, C.tyre, 16, 0, Math.PI / 2);
     b.side([[-.9, .62], [-.62, 1.02], [-.1, .98], [.2, .82], [.86, .98], [.9, .86], [.3, .5], [-.4, .32]], .34 * k, A, { r: .08, bevel: .05 });
@@ -669,13 +697,14 @@ class Art {
       b.limb([e * .24, 1.5, -.05], [e * .37, 1.25, -.22], .068 * k, suit); b.limb([e * .37, 1.25, -.22], [e * .34, 1.12, -.48], .055 * k, suit);
     }
     b.outline = false; for (const e of [-1, 1]) b.limb([e * .1, 1.13, .47], [e * .13, 1.44, .14], .028, C.suit2); b.outline = true;
-    b.ball(.185 * k, 0, 1.79, -.1, courier ? C.paint[1] : C.helmet, 2); b.box(.26 * k, .1, .1, 0, 1.79, -.24, C.glass);
-    if (!courier) { b.outline = false; b.box(.055, .02, .24, 0, 1.79 + .18 * k, -.08, C.bike); b.box(.055, .2, .02, 0, 1.8, -.1 + .185 * k, C.bike); b.outline = true; }
-    if (courier) { b.box(.52, .5, .42, 0, 1.42, .5, C.bag); b.outline = false; b.box(.36, .1, .02, 0, 1.46, .72, C.plate); b.outline = true; }
+    b.ball(.185 * k, 0, 1.79, -.1, courier ? pickC(C.paint) : moto ? pickC([C.paint[3], C.dark, A]) : C.helmet, 2); b.box(.26 * k, .1, .1, 0, 1.79, -.24, C.glass);
+    if (!kind) { b.outline = false; b.box(.055, .02, .24, 0, 1.79 + .18 * k, -.08, C.bike); b.box(.055, .2, .02, 0, 1.8, -.1 + .185 * k, C.bike); b.outline = true; }
+    if (moto) for (const e of [-1, 1]) b.box(.2, .32, .44, e * .33, .78, .62, C.bike2); // sacoches
+    if (courier) { b.box(.52, .5, .42, 0, 1.42, .5, bag); b.outline = false; b.box(.36, .1, .02, 0, 1.46, .72, C.plate); b.outline = true; }
     const o = new T.Group(), inner = this.inked(b); o.add(inner); o.inner = inner; o.scale.setScalar(S.ortho ? 1.25 : 1.12);
     if (S.cyc) {
       const g = new Builder(); g.quad(S.toon ? .8 : 1.3, S.toon ? .55 : .9, 0, .9, 1, 0, '#ff2a12'); if (S.real) g.quad(.6, 4, 0, .05, 2.4, 0, '#8a1405', -Math.PI / 2);
-      if (!courier) { g.quad(5, 20, 0, .045, -12, 0, '#8a7458', -Math.PI / 2); if (S.real) g.quad(2.2, 7, 0, .046, -5, 0, '#6a583e', -Math.PI / 2); }
+      if (!kind) { g.quad(5, 20, 0, .045, -12, 0, '#8a7458', -Math.PI / 2); if (S.real) g.quad(2.2, 7, 0, .046, -5, 0, '#6a583e', -Math.PI / 2); }
       const m = this.mesh(g.geo(), this.glowN, false); m.renderOrder = 4; o.add(m);
     }
     const br = new Builder(); br.box(.36, .11, .07, 0, .9, .94, S.ortho ? '#ffffff' : '#ff5a3c'); 

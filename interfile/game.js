@@ -26,13 +26,20 @@ const snd = {
     const r = (k - G[g] * .55) / (G[g + 1] - G[g] * .55), f = 52 + 92 * Math.min(1, Math.max(0, r)); this.osc.forEach(o => o.frequency.setTargetAtTime(f * o.m, t, .05));
     this.eg.gain.setTargetAtTime(live ? (brake ? .06 : .15) : 0, t, .08); this.lp.frequency.setTargetAtTime(brake ? 380 : 500 + r * 1100, t, .08); this.wg.gain.setTargetAtTime(live ? Math.min(.2, v * v * .0001) : 0, t, .1); this.bp.frequency.setTargetAtTime(300 + v * 22, t, .1);
   },
+  siren(t, g, dx) { // deux-tons français
+    if (!this.ac) return; const a = this.ac, n = a.currentTime;
+    if (!this.so) { this.so = a.createOscillator(); this.so.type = 'square'; this.sg = a.createGain(); this.sg.gain.value = 0; this.sp = a.createStereoPanner(); const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; this.so.connect(f).connect(this.sg).connect(this.sp).connect(this.out); this.so.start(); }
+    if (t) { const F = { police: [435, 580], samu: [420, 516, 420, 652], pompiers: [435, 488] }[t], k = Math.floor(n / (t === 'samu' ? .32 : .52)) % F.length; this.so.frequency.setTargetAtTime(F[k] * (g > 0 ? .95 : 1.03), n, .008); this.sp.pan.setTargetAtTime(Math.max(-.8, Math.min(.8, dx * .25)), n, .1); }
+    this.sg.gain.setTargetAtTime(t ? .085 / (1 + (Math.abs(g) / 28) ** 1.5) : 0, n, .12);
+  },
   burst(f0, f1, dur, vol, pan = 0, type = 'bandpass') { if (!this.ac) return; const a = this.ac, t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), p = a.createStereoPanner(); s.buffer = this.noise; f.type = type; f.Q.value = .8; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * .25); g.gain.exponentialRampToValueAtTime(.0001, t + dur); p.pan.value = pan; s.connect(f).connect(g).connect(p).connect(this.out); s.start(t, Math.random()); s.stop(t + dur); },
   tone(fs, dur, vol, pan = 0, type = 'square', bend = 1) { if (!this.ac) return; const a = this.ac, t = a.currentTime; for (const f of fs) { const o = a.createOscillator(), g = a.createGain(), p = a.createStereoPanner(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * bend, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.setValueAtTime(vol, t + dur * .8); g.gain.linearRampToValueAtTime(.0001, t + dur); p.pan.value = pan; o.connect(g).connect(p).connect(this.out); o.start(t); o.stop(t + dur); } },
 };
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
 
-function toast(txt, cls = '') { const e = $('toast'); if (toastT > 0 && !cls && e.className.includes('work')) return; // les travaux passent avant
-  $('tip').hidden = true;  e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('go'); toastT = cls === 'work' ? 2.6 : 1.6; }
+function toast(txt, cls = '') { const e = $('toast'); if (toastT > 0 && !cls && /work|sos/.test(e.className)) return; // les travaux passent avant
+  $('tip').hidden = true;  e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('go'); toastT = cls === 'work' || cls === 'sos' ? 2.6 : 1.6; }
+const NAMES = { police: 'Police', samu: 'SAMU', pompiers: 'Pompiers' };
 const events = {
   gone(c) { if (c.o) art.free(c.o); c.o = null; },
   pass(c, close) {
@@ -44,7 +51,10 @@ const events = {
   flash(k) { if (mode !== 'play') return; $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go'); toast(`Flashé à ${Math.round(k)} : −500 points`, 'bad'); snd.burst(6000, 2500, .12, .7); },
   radarOk() { if (mode === 'play') { toast('Radar passé : +500'); snd.tone([660, 880], .16, .07, 0, 'triangle'); } },
   porte(n, lap) { if (mode === 'play') toast(lap ? 'Tour du périph bouclé : +5000' : n, 'porte'); },
-  yield() { if (mode === 'play') toast('Le scooter se range'); },
+  yield(c) { if (mode === 'play' && c?.type) toast(c.type === 'moto' ? 'La moto se range' : 'Le scooter se range'); },
+  urgent(c, behind) { if (mode === 'play') toast(NAMES[c.type] + (behind ? ' derrière toi, laisse passer !' : ' devant, en intervention'), 'sos'); },
+  thanks(c) { if (mode === 'play') { toast('Merci ! +300', 'sos'); snd.tone([660, 880], .16, .07, 0, 'triangle'); } },
+  blocked(c) { if (mode === 'play') toast('Tu bloques ' + { police: 'la police', samu: 'le SAMU', pompiers: 'les pompiers' }[c.type] + ' : −300', 'bad'); },
   section(t) { if (mode === 'play') toast({ ramp: 'Insertion à droite', four: 'Passage à 4 voies', worksR: 'Travaux : voie de droite fermée', worksL: 'Travaux : voie de gauche fermée' }[t], t.startsWith('works') ? 'work' : 'porte'); },
   comboLost() {},
 };
@@ -55,7 +65,7 @@ function newSim() {
 function setStyle(i) {
   style = (i + STYLES.length) % STYLES.length; const S = STYLES[style];
   oncoming = []; sim = null; art.set(style); newSim(); sim.d = 0;
-  for (let k = 0; k < 11; k++) { const t = ['citadine', 'berline', 'suv', 'van', 'berline'][k % 5], o = art.vehicle(t, k * 5 + 1, true); o.position.x = [-8.2, -11.6, -15.1][k % 3]; oncoming.push({ o, z: k * 27 + Math.random() * 12, v: 13 + (k % 3) * 2 }); }
+  for (let k = 0; k < 11; k++) { const t = ['citadine', 'berline', 'suv', 'van', 'berline', 'semi'][k % 6], o = art.vehicle(t, k * 5 + 1, true); o.position.x = [-8.2, -11.6, -15.1][k % 3]; oncoming.push({ o, z: k * 27 + Math.random() * 12, v: 13 + (k % 3) * 2 }); }
   root.dataset.style = S.id;
   for (let k = 0; k < 120; k++) { sim.auto(); sim.step(1 / 60); }
 }
@@ -105,7 +115,8 @@ function sync(dt) {
   for (const c of sim.cars) {
     c.o ||= art.vehicle(c.type, c.ci); c.o.position.set(c.x, 0, -(c.z - sim.d)); c.o.rotation.y = -(c.yaw || 0);
     if (c.o.stop) c.o.stop.visible = c.bk > 0;
-    if (c.o.bl) { c.o.bl[0].visible = on && c.blink < 0; c.o.bl[1].visible = on && c.blink > 0; } if (c.type === 'scooter') c.o.inner.rotation.z = c.out !== undefined ? -.18 * Math.sign(c.out - c.x) * Math.min(1, Math.abs(c.out - c.x)) : 0;
+    if (c.o.bl) { c.o.bl[0].visible = on && c.blink < 0; c.o.bl[1].visible = on && c.blink > 0; } if (c.o.beacon) { const f = blinkT * 5 % 1; c.o.beacon[0].visible = f < .5; c.o.beacon[1].visible = f >= .5; }
+    if (!c.urgent && c.lane < 0) c.o.inner.rotation.z = c.out !== undefined ? -.18 * Math.sign(c.out - c.x) * Math.min(1, Math.abs(c.out - c.x)) : 0;
   }
   for (const q of oncoming) { q.z -= (q.v + sim.v) * dt; if (q.z < -25) q.z += 300; q.o.position.z = -q.z; }
   const g = Math.floor((sim.d + 20) / PORTE_GAP) + (sim.d % PORTE_GAP > PORTE_GAP - 20 ? 0 : 1);
@@ -135,6 +146,7 @@ function loop(t) {
   night = art.S.cyc ? art.k : 0; const dark = night > .5; if (dark !== isDark) { isDark = dark; root.dataset.night = dark; }
   if (mode === 'play') { if (wasK === 0 && night > 0 && night < .2) toast('Le soleil se couche'); if (wasK === 1 && night < 1 && night > .8) toast('Le jour se lève'); }
   art.render(); if (mode !== 'menu') drawHud(dt); snd.engine(sim.v, sim.brake, mode === 'play');
+  { const u = sim.cars.find(c => c.urgent), g = u ? u.z - sim.d : 0; snd.siren(mode === 'play' && u ? u.type : null, g, u ? u.x - sim.x : 0); const b = mode === 'play' && u && u.behind && g < -2 && g > -75; $('sos').hidden = !b; if (b) put('sos', NAMES[u.type] + ' à ' + Math.max(1, Math.round(-g - u.L / 2)) + ' m'); }
   // la finesse d'image s'adapte au téléphone
   if (raw < 200) { slow += raw; if (++frames === 90) { if (slow / 90 > 23 && dpr > 1) { dpr = Math.max(1, dpr - .25); size(); } slow = frames = 0; } }
 }
