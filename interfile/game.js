@@ -31,7 +31,8 @@ const snd = {
 };
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
 
-function toast(txt, cls = '') { const e = $('toast'); e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('go'); toastT = 1.6; }
+function toast(txt, cls = '') { const e = $('toast'); if (toastT > 0 && !cls && e.className.includes('work')) return; // les travaux passent avant
+  e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('go'); toastT = cls === 'work' ? 2.6 : 1.6; }
 const events = {
   gone(c) { if (c.o) art.free(c.o); c.o = null; },
   pass(c, close) {
@@ -44,6 +45,7 @@ const events = {
   radarOk() { if (mode === 'play') { toast('Radar passé : +500'); snd.tone([660, 880], .16, .07, 0, 'triangle'); } },
   porte(n, lap) { if (mode === 'play') toast(lap ? 'Tour du périph bouclé : +5000' : n, 'porte'); },
   yield() { if (mode === 'play') toast('Le scooter se range'); },
+  section(t) { if (mode === 'play') toast({ ramp: 'Insertion à droite', four: 'Passage à 4 voies', worksR: 'Travaux : voie de droite fermée', worksL: 'Travaux : voie de gauche fermée' }[t], t.startsWith('works') ? 'work' : 'porte'); },
   comboLost() {},
 };
 function newSim() {
@@ -80,7 +82,7 @@ $('touch').addEventListener('pointerdown', e => {
   held.set(e.pointerId, { k: left !== lefty ? 'brake' : 'steer', x: e.clientX }); pads();
 });
 $('touch').addEventListener('pointermove', e => {
-  const h = held.get(e.pointerId); if (!h || h.k !== 'steer' || mode !== 'play') return; const w = stage.clientWidth; sim.tx = Math.max(-4.75, Math.min(4.75, sim.tx + (e.clientX - h.x) / Math.min(w, 460) * 13)); h.x = e.clientX;
+  const h = held.get(e.pointerId); if (!h || h.k !== 'steer' || mode !== 'play') return; const w = stage.clientWidth; { const [lo, hi] = sim.bounds(sim.d); sim.tx = Math.max(lo, Math.min(hi, sim.tx + (e.clientX - h.x) / Math.min(w, 460) * 13)); } h.x = e.clientX;
 });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('touch').addEventListener(t, e => { if (held.delete(e.pointerId)) pads(); });
 for (const t of ['touchstart', 'touchmove', 'contextmenu']) $('touch').addEventListener(t, e => e.preventDefault(), { passive: false });
@@ -116,7 +118,7 @@ function sync(dt) {
   const g = Math.floor((sim.d + 20) / PORTE_GAP) + (sim.d % PORTE_GAP > PORTE_GAP - 20 ? 0 : 1);
   if (g !== gantryN) { gantryN = g; const P = PORTES; art.setGantry(P[g % P.length], P[(g + 6) % P.length], 14 + g * 7 % 19); }
   art.gantry.position.z = -(g * PORTE_GAP - sim.d); art.gantry.visible = g * PORTE_GAP - sim.d < 320;
-  const rz = sim.nextRadar - sim.d > RADAR_GAP - 20 ? sim.nextRadar - RADAR_GAP : sim.nextRadar; art.radar.position.z = -(rz - sim.d); art.radar.visible = rz - sim.d < 320;
+  const rz = sim.nextRadar - sim.d > RADAR_GAP - 20 ? sim.nextRadar - RADAR_GAP : sim.nextRadar; art.radar.position.z = -(rz - sim.d); art.radar.position.x = sim.sections.some(s => s.lane === 2 && rz > s.s && rz < s.e) ? 0 : sim.bounds(rz)[1] - 4.75; art.radar.visible = rz - sim.d < 320;
 }
 let hud = {};
 function put(k, v) { if (hud[k] !== v) { hud[k] = v; $(k).textContent = v; } }
@@ -136,7 +138,7 @@ function loop(t) {
   } else if (mode === 'crash') { crashT += dt; sim.v = Math.max(0, sim.v - 60 * dt); sim.d -= 5 * Math.exp(-crashT * 4) * dt; if (crashT < .5) art.burst(sim.x, .1, .3, 1); if (crashT > 1.5) over(); }
   const still = mode === 'pause' || mode === 'over' ? 0 : dt; shake = Math.max(0, shake - dt * .8);
   const lift = mode === 'menu' ? .2 : .07; liftK += (lift - liftK) * Math.min(1, dt * 6); art.lift(liftK);
-  sync(still); const wasK = night; art.frame(sim.d, still, { fast: mode === 'menu' ? 2.4 : 1, x: sim.x, vx: mode === 'crash' ? 0 : sim.vx, v: sim.v, pitch: sim.pitch, brake: sim.brake, shake: calm ? 0 : shake + (mode === 'play' ? Math.max(0, sim.v - 30) * .0016 : 0), crash: sim.dead ? Math.min(1, crashT * 3.5) || .01 : 0 });
+  sync(still); art.setRoad(sim.sections, sim.d); const wasK = night; art.frame(sim.d, still, { fast: mode === 'menu' ? 2.4 : 1, x: sim.x, vx: mode === 'crash' ? 0 : sim.vx, v: sim.v, pitch: sim.pitch, brake: sim.brake, shake: calm ? 0 : shake + (mode === 'play' ? Math.max(0, sim.v - 30) * .0016 : 0), crash: sim.dead ? Math.min(1, crashT * 3.5) || .01 : 0 });
   night = art.S.cyc ? art.k : 0; const dark = night > .5; if (dark !== isDark) { isDark = dark; root.dataset.night = dark; }
   if (mode === 'play') { if (wasK === 0 && night > 0 && night < .2) toast('Le soleil se couche'); if (wasK === 1 && night < 1 && night > .8) toast('Le jour se lève'); }
   art.render(); if (mode !== 'menu') drawHud(dt); snd.engine(sim.v, sim.brake, mode === 'play');

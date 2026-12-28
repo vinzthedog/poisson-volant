@@ -169,7 +169,7 @@ const SPECS = {
 class Art {
   constructor(renderer) {
     this.r = renderer;
-    this.bend = { value: new T.Vector2() }; this.lit = { value: 0 };
+    this.bend = { value: new T.Vector2() }; this.lit = { value: 0 }; this.wide = { value: [new T.Vector4(), new T.Vector4()] };
     this.rad = this.radial();
     this.i = -1;
   }
@@ -183,9 +183,17 @@ class Art {
   }
 
   // Courbe la route dans le shader : les objets restent droits dans la simulation.
-  bent(m, ink, lit) {
+  // wide = 1 : ce qui est à droite de la route s'écarte quand une voie s'ajoute ; 2 : pointillés visibles seulement là.
+  bent(m, ink, lit, wide) {
     m.onBeforeCompile = s => {
       s.uniforms.uBend = this.bend;
+      if (wide) {
+        s.uniforms.uW = this.wide;
+        s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec4 uW[2];
+          float wideAt(float z) { float w = 0.; for (int i = 0; i < 2; i++) w += smoothstep(uW[i].x, uW[i].y, -z) - smoothstep(uW[i].z, uW[i].w, -z); return clamp(w, 0., 1.); }
+          void main() {`).replace('#include <begin_vertex>', `#include <begin_vertex>
+          { float w = wideAt(transformed.z + modelMatrix[3].z); ${wide === 2 ? 'if (w < .97) transformed.y = -4.;' : 'if (transformed.x > 5.) transformed.x += 3.6 * w;'} }`);
+      }
       if (lit) { // tout ce qui s'allume la nuit : feux, fenêtres, lampadaires
         s.uniforms.uLit = this.lit;
         s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec3 aE; varying vec3 vE;\nvoid main() { vE = aE;');
@@ -197,21 +205,21 @@ class Art {
           mvPosition.xy += uBend * mvPosition.z * mvPosition.z;
           gl_Position = projectionMatrix * mvPosition;`);
     };
-    m.customProgramCacheKey = () => 'bend' + (ink || '') + (lit ? 'E' : '');
+    m.customProgramCacheKey = () => 'bend' + (ink || '') + (lit ? 'E' : '') + (wide || '');
     return m;
   }
 
-  solid(o) {
+  solid(o, wide) {
     const S = this.S;
-    if (S.toon) return this.bent(new T.MeshToonMaterial({ gradientMap: this.ramp, ...o }));
-    if (S.toy) return this.bent(new T.MeshStandardMaterial({ roughness: .32, metalness: 0, envMapIntensity: .55, ...o }));
-    if (S.cyc) { const m = this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, ...o }), 0, !!o.vertexColors); m.kEnv = .7; m.envMapIntensity = .7 * (this.envK ?? 1); this.envM.push(m); return m; }
-    return this.bent(new T.MeshLambertMaterial(o));
+    if (S.toon) return this.bent(new T.MeshToonMaterial({ gradientMap: this.ramp, ...o }), 0, 0, wide);
+    if (S.toy) return this.bent(new T.MeshStandardMaterial({ roughness: .32, metalness: 0, envMapIntensity: .55, ...o }), 0, 0, wide);
+    if (S.cyc) { const m = this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, ...o }), 0, !!o.vertexColors, wide); m.kEnv = .7; m.envMapIntensity = .7 * (this.envK ?? 1); this.envM.push(m); return m; }
+    return this.bent(new T.MeshLambertMaterial(o), 0, 0, wide);
   }
   paint(c) { return this.paints[c] ||= this.solid({ color: c }); }
 
   mesh(g, m, cast = true) { const o = new T.Mesh(g, m); o.frustumCulled = false; o.castShadow = cast && !!this.S.shadow; o.receiveShadow = !!this.S.shadow; return o; }
-  inked(b, cast) { const g = new T.Group(); g.add(this.mesh(b.geo(), this.vc, cast)); if (this.S.outline) g.add(this.mesh(b.geo(true), this.ink, false)); return g; }
+  inked(b, cast, wide) { const g = new T.Group(), m = this.mesh(b.geo(), wide ? this.vcW : this.vc, cast); if (wide) m.customDepthMaterial = this.depthW; g.add(m); if (this.S.outline) g.add(this.mesh(b.geo(true), wide ? this.inkW : this.ink, false)); return g; }
 
   set(i) {
     if (this.scene) this.dispose();
@@ -220,10 +228,11 @@ class Art {
     this.envM = []; this.k = -1; this.paints = {}; this.geos = {}; this.pool = {};
     this.ramp = new T.DataTexture(new Uint8Array([150, 255]), 2, 1, T.RedFormat); this.ramp.needsUpdate = true;
     this.vc = this.solid({ vertexColors: true, side: T.FrontSide });
+    this.vcW = this.solid({ vertexColors: true }, 1); this.vcD = this.solid({ vertexColors: true }, 2); this.depthW = this.bent(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 0, 0, 1);
     this.flat = this.bent(new T.MeshBasicMaterial({ vertexColors: true }));
     this.glow = this.bent(new T.MeshBasicMaterial({ vertexColors: true, map: this.rad, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }));
     this.glowN = this.glow.clone(); this.bent(this.glowN); this.glowB = this.glow.clone(); this.bent(this.glowB); // N : seulement la nuit ; B : clignotants
-    this.ink = S.outline && this.bent(new T.MeshBasicMaterial({ color: S.outline[0], side: T.BackSide }), S.outline[1]);
+    this.ink = S.outline && this.bent(new T.MeshBasicMaterial({ color: S.outline[0], side: T.BackSide }), S.outline[1]); this.inkW = S.outline && this.bent(new T.MeshBasicMaterial({ color: S.outline[0], side: T.BackSide }), S.outline[1], 0, 1);
 
     const cv = this.skyC = document.createElement('canvas'); cv.width = 128; cv.height = 256; this.paintSky(S.sky, S.cyc ? 1 : 0);
     sc.background = new T.CanvasTexture(cv); sc.background.colorSpace = T.SRGBColorSpace;
@@ -240,7 +249,7 @@ class Art {
     if (S.env) sc.environment = this.studio();
 
     this.cam = S.ortho ? new T.OrthographicCamera(-1, 1, 1, -1, -200, 400) : new T.PerspectiveCamera(S.cam.fov, 1, .3, 700);
-    this.buildRoad(); this.buildChunks(); this.buildSky(); this.buildSigns(); this.buildStreaks(); this.buildFx();
+    this.buildRoad(); this.buildChunks(); this.buildSky(); this.buildSigns(); this.buildWorks(); this.buildStreaks(); this.buildFx();
     this.bike = this.buildBike(false); sc.add(this.bike);
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = S.toy ? T.PCFSoftShadowMap : T.PCFShadowMap;
     this.resize(this.w || 400, this.h || 800);
@@ -293,12 +302,12 @@ class Art {
   // Bitume : grain, traces de roues, joints, rustines et fissures. Une tuile = 68 m de route.
   tarmac() {
     const S = this.S; if (S.ortho) return null;
-    const W = 1024, H = 2048, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), r = rng(63), px = W / 23.4, py = H / 68, X = m => (m + 17.4) * px;
+    const W = 1024, H = 2048, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), r = rng(63), px = W / 27.6, py = H / 68, X = m => (m + 17.4) * px;
     const ink = S.toon, soft = S.toy; x.fillStyle = ink ? '#f6f6f6' : soft ? '#f2f2f2' : '#c4c4c4'; x.fillRect(0, 0, W, H);
     const tall = (y, h, f) => { for (const o of [0, -H]) { x.save(); x.translate(0, y + o); f(); x.restore(); } };
     if (!ink) for (let i = 0; i < 70; i++) { const y = r() * H, w = 40 + r() * 170, h = 60 + r() * 260, cx = r() * W, l = r() < .5; tall(y, h, () => { x.translate(cx, 0); x.scale(w, h); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1), a = soft ? .05 : .16; q.addColorStop(0, l ? `rgba(255,255,255,${a})` : `rgba(40,40,46,${a})`); q.addColorStop(1, 'rgba(128,128,128,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); }); }
     // traces de roues, plus sombres au centre des files
-    for (const l of [-3.6, 0, 3.6, -8.2, -11.6, -15.1]) for (const [o, w, a] of [[-.78, .5, .13], [.78, .5, .13], [0, .55, .09]]) { const g = x.createLinearGradient(X(l + o - w), 0, X(l + o + w), 0), c = ink ? a * .5 : soft ? a * .5 : a * 1.5; g.addColorStop(0, 'rgba(20,20,26,0)'); g.addColorStop(.5, `rgba(20,20,26,${c})`); g.addColorStop(1, 'rgba(20,20,26,0)'); x.fillStyle = g; x.fillRect(X(l + o - w), 0, w * 2 * px, H); }
+    for (const l of [-3.6, 0, 3.6, 7.2, -8.2, -11.6, -15.1]) for (const [o, w, a] of [[-.78, .5, .13], [.78, .5, .13], [0, .55, .09]]) { const g = x.createLinearGradient(X(l + o - w), 0, X(l + o + w), 0), c = ink ? a * .5 : soft ? a * .5 : a * 1.5; g.addColorStop(0, 'rgba(20,20,26,0)'); g.addColorStop(.5, `rgba(20,20,26,${c})`); g.addColorStop(1, 'rgba(20,20,26,0)'); x.fillStyle = g; x.fillRect(X(l + o - w), 0, w * 2 * px, H); }
     // rustines rectangulaires bordées de goudron
     for (let i = 0; i < (soft ? 5 : 13); i++) { const w = (1 + r() * 2.1) * px, h = (1.6 + r() * 7) * py, cx = X(r() * 21 - 16.5), y = r() * H, d = r() < .65; tall(y, h, () => { x.fillStyle = d ? `rgba(24,24,30,${ink || soft ? .12 : .3})` : `rgba(255,255,255,${ink || soft ? .2 : .16})`; x.fillRect(cx, 0, w, h); x.strokeStyle = `rgba(14,14,18,${ink ? .75 : soft ? .1 : .55})`; x.lineWidth = ink ? 3 : 3.5; x.strokeRect(cx, 0, w, h); }); }
     // joints transversaux et fissures colmatées
@@ -314,7 +323,7 @@ class Art {
   }
   buildRoad() {
     const S = this.S, C = S.c, b = new Builder();
-    b.quad(23.4, 340, -5.7, 0, -140, 0, C.road, -Math.PI / 2, 68);
+    b.quad(27.6, 340, -3.6, 0, -140, 0, C.road, -Math.PI / 2, 68);
     let rm = this.vc; this.puddles = null; this.asphalt = this.tarmac();
     if (S.cyc) { // flaques : zones lisses qui défilent avec la route
       const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), r = rng(21); x.fillStyle = 'rgb(0,132,0)'; x.fillRect(0, 0, 256, 256);
@@ -327,7 +336,9 @@ class Art {
     const l = new Builder(); if (S.cyc) l.emit = '#54483a'; const lw = S.toy || S.toon || S.ortho ? .2 : .15;
     for (let i = -2; i < 24; i++) for (const x of [-1.8, 1.8, -9.9, -13.4]) l.quad(lw, 3.4, x, .012, -i * 13, 0, C.line, -Math.PI / 2);
     for (const x of [-5.25, 5.25, -6.5, -16.8]) l.quad(lw, 338, x, .012, -140, 0, C.line, -Math.PI / 2, 68);
-    this.lines = this.mesh(l.geo(), S.ortho ? this.flat : this.vc, false); this.scene.add(this.lines);
+    this.lines = this.mesh(l.geo(), this.vcW, false);
+    const l4 = new Builder(); if (S.cyc) l4.emit = '#54483a'; for (let i = -4; i < 48; i++) l4.quad(lw * 1.5, 3, 5.4, .012, -i * 6.5, 0, C.line, -Math.PI / 2);
+    this.lines.add(this.mesh(l4.geo(), this.vcD, false)); this.scene.add(this.lines);
     const gr = new Builder(); gr.quad(260, 340, 0, -.12, -140, 0, C.ground, -Math.PI / 2, 40); this.scene.add(this.mesh(gr.geo(), this.vc, false));
   }
 
@@ -374,7 +385,7 @@ class Art {
         b.outline = true;
       } else {
         const y0 = S.ortho ? 0 : wallH - .1;
-        b.box(60, .2, CHUNK, 36.2, y0 - .1, z0, C.ground, 4);
+        b.box(60, .2, CHUNK, 36.2, S.ortho ? -.06 : y0 - .1, z0, C.ground, 8);
         if (k[0] === 'b') { // HBM en brique
           this.block(b, r, 1, 8.5, -9, 9, 15, 15 + r() * 4, y0, C.brick[0], true); this.block(b, r, 1, 8.5 + r() * 2, -29, 9, 17, 14 + r() * 5, y0, C.brick[n % C.brick.length], true);
           this.block(b, r, -1, 21, -20, 10, 30, 17, 0, C.brick[1 % C.brick.length], true);
@@ -399,8 +410,8 @@ class Art {
       return { k, g: b.geo(), ink: S.outline && b.geo(true), glow: gl.p.length ? gl.geo() : null };
     });
     this.chunks = Array.from({ length: CHUNKS }, () => {
-      const g = new T.Group(); g.m = this.mesh(this.chunkGeos[0].g, this.vc); g.add(g.m);
-      if (S.outline) { g.i = this.mesh(this.chunkGeos[0].ink, this.ink, false); g.add(g.i); }
+      const g = new T.Group(); g.m = this.mesh(this.chunkGeos[0].g, this.vcW); g.m.customDepthMaterial = this.depthW; g.add(g.m);
+      if (S.outline) { g.i = this.mesh(this.chunkGeos[0].ink, this.inkW, false); g.add(g.i); }
       if (S.cyc) { g.l = this.mesh(this.chunkGeos[0].glow, this.glowN, false); g.l.renderOrder = 3; g.add(g.l); }
       this.scene.add(g); return g;
     });
@@ -409,6 +420,57 @@ class Art {
     if (n < 0) return 0;
     const m = n % 34; if (m >= 22 && m < 27) return 4;
     return [0, 1, 5, 2, 3, 5, 0, 1, 2, 5, 3][n % 11];
+  }
+
+  kindAt(n) { const k = this.kind(n); return k === 2 && this.secs?.some(s => s.type === 'ramp' && Math.abs(s.s - (n + .5) * CHUNK) < 50) ? 0 : k; } // mur haut au départ des bretelles
+  setRoad(secs, d) {
+    this.secs = secs; const w = secs.filter(s => s.lane === undefined && s.e > d - 30).slice(0, 2);
+    for (let i = 0; i < 2; i++) { const s = w[i]; if (s) this.wide.value[i].set(s.s - d, s.a - d, s.b - d, s.e - d); else this.wide.value[i].set(9000, 9001, 9002, 9003); }
+    for (const [L, g] of [[0, this.worksL], [2, this.worksR]]) { const s = secs.find(s => s.lane === L && s.e > d - 30); g.visible = !!s && s.s - d < 420; if (s) g.position.z = -(s.s - d); g.arrow.visible = (this.time || 0) % .9 < .55; }
+  }
+
+  // Chantier : biseau de balises, séparateurs, flèche lumineuse, engins et ouvriers.
+  buildWorks() {
+    const S = this.S, C = S.c, Y = S.id === 'signal' ? '#ffcc00' : '#f2a91c', O = '#f0641e', R = '#d8261c', Wt = '#f6f3ea', K = '#24252b', len = 250, tp = 70;
+    const make = e => {
+      const b = new Builder(), r = rng(31), edge = z => { const f = (a, q) => { const k = Math.max(0, Math.min(1, (z - a) / (q - a))); return k * k * (3 - 2 * k); }; return e * (5.25 - 3.05 * (f(0, tp) - f(len - 12, len))); };
+      const cone = (x, z) => { b.outline = true; b.box(.42, .06, .42, x, .03, -z, K); b.cyl(.05, .17, .7, x, .4, -z, O, 9); b.outline = false; if (S.cyc) b.emit = '#6a6258'; b.cyl(.095, .125, .16, x, .45, -z, Wt, 9); b.emit = null; };
+      for (let z = 3; z < tp; z += 6.5) { // balises rayées
+        const x = edge(z); b.outline = true; b.box(.5, .1, .4, x, .05, -z, K); b.box(.42, 1.15, .06, x, .75, -z, Wt); b.outline = false; if (S.cyc) b.emit = '#6e1a12'; for (let i = 0; i < 3; i++) b.box(.42, .18, .075, x, .4 + i * .36, -z, R); b.emit = null;
+        cone(edge(z + 3.2), z + 3.2);
+      }
+      b.outline = true; for (let z = tp + 1, i = 0; z < len - 13; z += 2.1, i++) { const x = edge(z) + e * .12; b.box(.44, .32, 2, x, .16, -z - 1, i % 2 ? Wt : R); b.box(.22, .5, 2, x, .55, -z - 1, i % 2 ? Wt : R); }
+      for (let z = len - 11; z < len; z += 3) cone(edge(z), z);
+      b.outline = false; // marquage jaune provisoire et chaussée rabotée
+      for (let z = 0; z < len; z += 5) { const x0 = edge(z), x1 = edge(z + 5); b.add(new T.PlaneGeometry(.16, 5.1), S.ortho ? '#ffcc00' : '#e8b21a', new T.Matrix4().makeTranslation((x0 + x1) / 2 - e * .5, .016, -z - 2.5).multiply(new T.Matrix4().makeRotationX(-Math.PI / 2)).multiply(new T.Matrix4().makeRotationZ(-Math.atan2(x1 - x0, 5)))); }
+      b.quad(2.7, len - tp - 26, e * 3.95, .014, -(tp + len) / 2 - 6, 0, S.ortho ? '#0a3388' : S.toon ? '#8a7f86' : '#3a3434', -Math.PI / 2, 24); b.outline = true;
+      const cx = e * 3.95;
+      // remorque à flèche lumineuse
+      b.box(1.7, .5, 1.9, cx, .6, -tp - 3, Y); b.box(.12, 1.3, .12, cx, 1.4, -tp - 3, K); b.box(2, 1.7, .14, cx, 2.6, -tp - 2.6, K); for (const q of [-.8, .8]) b.cyl(.3, .3, .2, cx + q, .3, -tp - 3, K, 10, 0, Math.PI / 2);
+      // pelle
+      const p = -tp - 42; for (const q of [-.8, .8]) b.box(.5, .6, 3, cx + q, .32, p, K); b.box(2, .9, 2.4, cx, 1.15, p, Y); b.box(.95, 1.2, 1.2, cx - .45, 2.1, p - .4, Y); b.outline = false; b.box(.97, .7, .9, cx - .45, 2.25, p - .4, C.glass); b.outline = true;
+      b.limb([cx + .4, 1.5, p - .9], [cx + .4, 3.9, p - 3], .17, Y); b.limb([cx + .4, 3.9, p - 3], [cx + .4, 1.7, p - 5], .14, Y); b.box(.9, .7, .7, cx + .4, 1.2, p - 5.1, K);
+      // rouleau
+      const q = -tp - 84; b.cyl(.75, .75, 1.9, cx, .75, q + 1.5, K, 16, 0, Math.PI / 2); b.cyl(.75, .75, 1.9, cx, .75, q - 1.7, K, 16, 0, Math.PI / 2); b.box(1.4, .8, 3.2, cx, 1.35, q, O); b.box(1.5, .08, 1.7, cx, 2.9, q, O); for (const m of [-.65, .65]) b.box(.07, 1.2, .07, cx + m, 2.3, q + .7, K);
+      // camion benne
+      const t = -tp - 120; b.box(2.3, .3, 6.4, cx, .75, t, K); b.box(2.35, 1.5, 4.2, cx, 1.75, t + 1.1, O); b.box(2.2, 1.9, 1.7, cx, 1.75, t - 2.3, Wt); for (const m of [-1, 1]) for (const n of [-2.2, 1, 2.2]) b.cyl(.48, .48, .3, cx + m, .48, t + n, K, 12, 0, Math.PI / 2);
+      b.outline = false; for (let i = 0; i < 6; i++) b.box(.39, .24, .05, cx - .98 + i * .392, .85, t + 3.24, i % 2 ? Wt : R); b.outline = true;
+      for (const [x, z] of [[-.3, 24], [.5, 30], [0, 58], [-.6, 100]]) b.add(new T.ConeGeometry(1 + r() * .4, 1 + r() * .4, 8), S.ortho ? '#7b3d1e' : '#8a7358', b.at(cx + x, .5, -tp - z + 6));
+      // ouvriers en gilet
+      for (const [x, z, h] of [[-.5, 13, 1], [.6, 15, -1], [-.7, 68, 1], [.4, 70, 1], [-.3, 104, -1]]) {
+        const X = cx + x, Z = -tp - z; for (const m of [-.11, .11]) b.limb([X + m, .1, Z], [X + m, .85, Z], .09, '#2c3350'); b.limb([X, .95, Z], [X, 1.45, Z], .2, O, .23); b.outline = false; if (S.cyc) b.emit = '#7a7a58'; b.cyl(.235, .235, .08, X, 1.18, Z, '#f4f0b0', 8); b.emit = null; b.outline = true;
+        b.limb([X - .25, 1.45, Z], [X - .38, 1.02, Z + .2 * h], .06, O); b.limb([X + .25, 1.45, Z], [X + .42, 1.15, Z + .3 * h], .06, O); b.ball(.14, X, 1.72, Z, '#c98f6b'); b.ball(.165, X, 1.79, Z, S.ortho ? '#ffffff' : Y);
+      }
+      const g = new T.Group(); g.add(this.inked(b));
+      // flèche clignotante
+      const f = new Builder(), h = new Builder(), z = -tp - 2.5, D = [[-.7, 0], [-.4, 0], [-.1, 0], [.2, 0], [.5, 0], [-.45, .3], [-.45, -.3], [-.2, .58], [-.2, -.58]]; for (const [x, y] of D) f.add(new T.CircleGeometry(.12, 10), '#ffc21a', f.at(cx + e * x, 2.6 + y, z)); h.quad(4.6, 4, cx, 2.6, z + .1, 0, '#c86a10');
+      g.arrow = new T.Group(); g.arrow.add(this.mesh(f.geo(), this.flat, false)); if (!S.ortho) { const m = this.mesh(h.geo(), this.glowB, false); m.renderOrder = 5; g.arrow.add(m); } g.add(g.arrow);
+      // panneaux d'approche : voie supprimée
+      const c = this.canvasTex(256, 256), x = c.x; x.lineJoin = 'round'; x.beginPath(); x.moveTo(128, 22); x.lineTo(242, 226); x.lineTo(14, 226); x.closePath(); x.lineWidth = 26; x.strokeStyle = '#d8121b'; x.stroke(); x.fillStyle = '#ffcc00'; x.fill(); x.fillStyle = '#111'; x.translate(128, 0); x.scale(e, 1); x.fillRect(-32, 100, 13, 104); x.beginPath(); x.moveTo(34, 204); x.lineTo(34, 160); x.lineTo(8, 134); x.lineTo(8, 100); x.lineTo(21, 100); x.lineTo(21, 128); x.lineTo(47, 154); x.lineTo(47, 204); x.fill();
+      for (const [k, dz] of [[0, 95], [1, 40]]) { const p2 = this.panel(c, 2, 2); p2.position.set(e * 5.05, 2.5, dz); if (S.ortho) p2.rotation.x = -.7; g.add(p2); }
+      g.visible = false; this.scene.add(g); return g;
+    };
+    this.worksR = make(1); this.worksL = make(-1);
   }
 
   buildSky() {
@@ -453,7 +515,7 @@ class Art {
     if (S.ortho) { const p = this.panel(this.tBlue, 9.6, 6.4); p.rotation.x = -Math.PI / 2; p.position.y = .02; this.gantry.add(p); }
     else {
       const b = new Builder(); for (const x of [-5.9, 6]) b.box(.3, 8, .3, x, 4, 0, C.metal); b.box(12.2, .28, .28, 0, 7.7, 0, C.metal); b.box(12.2, .28, .28, 0, 6.9, 0, C.metal);
-      this.gantry.add(this.inked(b)); const p = this.panel(this.tBlue, 5.3, 2.5); p.position.set(2.75, 7.1, .3); const q = this.panel(this.tMsg, 4.3, 2.5); q.position.set(-2.6, 7.1, .3); this.gantry.add(p, q);
+      this.gantry.add(this.inked(b, true, true)); const p = this.panel(this.tBlue, 5.3, 2.5); p.position.set(2.75, 7.1, .3); const q = this.panel(this.tMsg, 4.3, 2.5); q.position.set(-2.6, 7.1, .3); this.gantry.add(p, q);
     }
     const b = new Builder(); b.box(.9, 1.7, .8, 5.2, 2.3, 0, S.toon || S.toy || S.ortho ? '#8a93a6' : '#6b6468'); b.box(.2, 1.5, .2, 5.2, .75, 0, C.metal); b.box(.66, .5, .1, 5.2, 2.7, .42, C.dark); b.box(.66, .5, .1, 5.2, 2.05, .42, C.dark);
     this.radar.add(this.inked(b)); const t = this.canvasTex(128, 128), x = t.x;
@@ -630,7 +692,7 @@ class Art {
     if (this.S.cyc) this.setTime(this.nightAt(d * (st.fast || 1)));
     const S = this.S, n0 = Math.floor(d / CHUNK) - 1; this.time = (this.time || 0) + dt;
     for (let i = 0; i < CHUNKS; i++) {
-      const n = n0 + i, o = this.chunks[i], c = this.chunkGeos[this.kind(n)]; o.m.geometry = c.g; if (o.i) o.i.geometry = c.ink;
+      const n = n0 + i, o = this.chunks[i], c = this.chunkGeos[this.kindAt(n)]; o.m.geometry = c.g; if (o.i) o.i.geometry = c.ink;
       if (o.l) { o.l.visible = !!c.glow; if (c.glow) o.l.geometry = c.glow; } o.position.z = -(n * CHUNK - d);
     }
     this.neon.forEach((p, i) => { // une enseigne sur les tours
