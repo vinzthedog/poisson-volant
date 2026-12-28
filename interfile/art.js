@@ -26,7 +26,7 @@ const STYLES = [
       landmark: ['#a58a72', '#7d4a48', '#ffae4a'], skyline: ['#c3bba9', '#a65a4a', '#3a1a14'],
     },
     c: {
-      road: '#4b4e54', line: '#f3efe4', wall: '#b9b2a4', wall2: '#96907f', ground: '#6d7d4e', metal: '#5b6670',
+      road: '#666970', line: '#f3efe4', wall: '#b9b2a4', wall2: '#96907f', ground: '#6d7d4e', metal: '#5b6670',
       paint: ['#e4e4e0', '#2b2f38', '#9c2a22', '#4d6580', '#a3a7a8', '#1b1d23', '#c9b48e'], glass: '#18212a', dark: '#1a1b1f',
       tail: '#e0200f', head: '#fff6dc', blink: '#ff9a10', plate: '#f4f3ee', tyre: '#141417',
       brick: ['#a8583c', '#bd7650', '#94503a'], tower: ['#d6cfc0', '#9fb1ba'], roof: '#6f7a86', win: ['#33424e', '#4a5f6e', '#33424e', '#8fa9b5'],
@@ -290,16 +290,39 @@ class Art {
   }
 
   // --- Décor ---
+  // Bitume : grain, traces de roues, joints, rustines et fissures. Une tuile = 68 m de route.
+  tarmac() {
+    const S = this.S; if (S.ortho) return null;
+    const W = 1024, H = 2048, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), r = rng(63), px = W / 23.4, py = H / 68, X = m => (m + 17.4) * px;
+    const ink = S.toon, soft = S.toy; x.fillStyle = ink ? '#f6f6f6' : soft ? '#f2f2f2' : '#c4c4c4'; x.fillRect(0, 0, W, H);
+    const tall = (y, h, f) => { for (const o of [0, -H]) { x.save(); x.translate(0, y + o); f(); x.restore(); } };
+    if (!ink) for (let i = 0; i < 70; i++) { const y = r() * H, w = 40 + r() * 170, h = 60 + r() * 260, cx = r() * W, l = r() < .5; tall(y, h, () => { x.translate(cx, 0); x.scale(w, h); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1), a = soft ? .05 : .16; q.addColorStop(0, l ? `rgba(255,255,255,${a})` : `rgba(40,40,46,${a})`); q.addColorStop(1, 'rgba(128,128,128,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); }); }
+    // traces de roues, plus sombres au centre des files
+    for (const l of [-3.6, 0, 3.6, -8.2, -11.6, -15.1]) for (const [o, w, a] of [[-.78, .5, .13], [.78, .5, .13], [0, .55, .09]]) { const g = x.createLinearGradient(X(l + o - w), 0, X(l + o + w), 0), c = ink ? a * .5 : soft ? a * .5 : a * 1.5; g.addColorStop(0, 'rgba(20,20,26,0)'); g.addColorStop(.5, `rgba(20,20,26,${c})`); g.addColorStop(1, 'rgba(20,20,26,0)'); x.fillStyle = g; x.fillRect(X(l + o - w), 0, w * 2 * px, H); }
+    // rustines rectangulaires bordées de goudron
+    for (let i = 0; i < (soft ? 5 : 13); i++) { const w = (1 + r() * 2.1) * px, h = (1.6 + r() * 7) * py, cx = X(r() * 21 - 16.5), y = r() * H, d = r() < .65; tall(y, h, () => { x.fillStyle = d ? `rgba(24,24,30,${ink || soft ? .12 : .3})` : `rgba(255,255,255,${ink || soft ? .2 : .16})`; x.fillRect(cx, 0, w, h); x.strokeStyle = `rgba(14,14,18,${ink ? .75 : soft ? .1 : .55})`; x.lineWidth = ink ? 3 : 3.5; x.strokeRect(cx, 0, w, h); }); }
+    // joints transversaux et fissures colmatées
+    if (!soft) {
+      for (let i = 0; i < 6; i++) { const y = (i + r() * .6) * H / 6; x.fillStyle = `rgba(12,12,16,${ink ? .5 : .5})`; x.fillRect(X(-5.4), y, 10.8 * px, ink ? 2 : 3); }
+      x.lineJoin = 'round'; for (let i = 0; i < 26; i++) { let cx = r() * W, y = r() * H; const pts = [[cx, 0]]; let yy = 0, n = 5 + r() * 9; const cross = r() < .35; while (n-- > 0) { cx += (r() - .5) * (cross ? 70 : 26); yy += cross ? r() * 14 : 14 + r() * 30; pts.push([cx, yy]); } tall(y, yy, () => { x.strokeStyle = `rgba(12,12,16,${ink ? .7 : .62})`; x.lineWidth = ink ? 2.4 : 2 + r() * 2.5; x.beginPath(); pts.forEach((p, k) => k ? x.lineTo(...p) : x.moveTo(...p)); x.stroke(); }); }
+    }
+    if (ink) { x.fillStyle = 'rgba(28,26,38,.5)'; for (let i = 0; i < 1500; i++) { const cx = r() * W, y = r() * H, k = 1 + r() * 2; x.fillRect(cx, y, k * 1.6, k); if (i % 5 === 0) x.fillRect(cx + 5, y + 3, k, k); } } // points à l'encre
+    else { // grain
+      const im = x.getImageData(0, 0, W, H), a = im.data, k = soft ? 9 : 62; for (let i = 0; i < a.length; i += 4) { const g = (r() + r() - 1) * k + (r() < .012 && !soft ? 60 : 0); a[i] += g; a[i + 1] += g; a[i + 2] += g; } x.putImageData(im, 0, 0);
+    }
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 5); t.anisotropy = Math.min(8, this.r.capabilities.getMaxAnisotropy()); return t;
+  }
   buildRoad() {
     const S = this.S, C = S.c, b = new Builder();
     b.quad(23.4, 340, -5.7, 0, -140, 0, C.road, -Math.PI / 2, 68);
-    let rm = this.vc; this.puddles = null;
+    let rm = this.vc; this.puddles = null; this.asphalt = this.tarmac();
     if (S.cyc) { // flaques : zones lisses qui défilent avec la route
       const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), r = rng(21); x.fillStyle = 'rgb(0,132,0)'; x.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 20; i++) { const cx = r() * 256, cy = r() * 256, w = 8 + r() * 20, h = 10 + r() * 34; for (const o of [-256, 0, 256]) { x.save(); x.translate(cx, cy + o); x.scale(w, h); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(.3, 'rgba(0,38,0,.9)'); q.addColorStop(1, 'rgba(0,38,0,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } }
       const t = this.puddles = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 340 / 34); t.anisotropy = 8;
-      rm = this.bent(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: t })); rm.kEnv = 1; this.envM.push(rm);
+      rm = this.bent(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: t, map: this.asphalt, bumpMap: this.asphalt, bumpScale: 1.6 })); rm.kEnv = 1; this.envM.push(rm);
     }
+    else if (this.asphalt) rm = this.solid({ vertexColors: true, map: this.asphalt });
     this.scene.add(this.road = this.mesh(b.geo(), rm, false));
     const l = new Builder(); if (S.cyc) l.emit = '#54483a'; const lw = S.toy || S.toon || S.ortho ? .2 : .15;
     for (let i = -2; i < 24; i++) for (const x of [-1.8, 1.8, -9.9, -13.4]) l.quad(lw, 3.4, x, .012, -i * 13, 0, C.line, -Math.PI / 2);
@@ -527,10 +550,16 @@ class Art {
           if (S.ortho) { const a = new Builder(); for (let i = 0; i < 3; i++) a.add(new T.CircleGeometry(.55, 3), C.blink, a.at(e * (s.W / 2 + .7 + i * .62), .06, 0, -Math.PI / 2, 0, e > 0 ? 0 : Math.PI)); g.add(this.mesh(a.geo(), this.flat, false)); }
           g.visible = false; o.add(g); return g;
         });
+        if (!front) { // feux stop
+          const b = new Builder(), h = new Builder(), y = t === 'truck' ? .62 : t === 'van' ? 1.05 : s.belt - .16, c = S.ortho ? '#ff2a1a' : '#ff4a2c'; o.stop = new T.Group();
+          for (const e of [-1, 1]) { const x = e * (s.W / 2 - (t === 'van' ? .14 : .34)); b.box(t === 'van' ? .2 : .46, t === 'van' ? .6 : .3, .1, x, y, s.L / 2 + .06, c); h.quad(2.1, 1.6, x, y, s.L / 2 + .2, 0, '#ff2a12'); }
+          if (s.belt) b.box(.5, .07, .06, 0, s.belt + .06, Math.min(s.tail, s.L / 2 - .06) + .1, c);
+          o.stop.add(this.mesh(b.geo(), this.flat, false)); if (!S.ortho) { const m = this.mesh(h.geo(), this.glowB, false); m.renderOrder = 5; o.stop.add(m); } o.add(o.stop);
+        }
       }
       o.key = key;
     }
-    if (o.paint) { const pal = t === 'truck' ? C.truck : t === 'van' ? [C.paint[0], '#f4f1ea', '#f4f1ea', C.paint[2]] : t === 'taxi' ? [S.toon || S.toy ? '#2a2836' : S.ortho ? '#ffcc00' : '#15141b'] : C.paint; o.paint.material = this.paint(pal[ci % pal.length]); o.bl.forEach(b => b.visible = false); }
+    if (o.paint) { const pal = t === 'truck' ? C.truck : t === 'van' ? [C.paint[0], '#f4f1ea', '#f4f1ea', C.paint[2]] : t === 'taxi' ? [S.toon || S.toy ? '#2a2836' : S.ortho ? '#ffcc00' : '#15141b'] : C.paint; o.paint.material = this.paint(pal[ci % pal.length]); o.bl.forEach(b => b.visible = false); if (o.stop) o.stop.visible = false; }
     o.rotation.set(0, front ? Math.PI : 0, 0); this.scene.add(o); return o;
   }
   free(o) { this.scene.remove(o); this.pool[o.key].push(o); }
@@ -609,7 +638,7 @@ class Art {
       for (let j = 0; j < 8 && hit === null; j++) if (this.kind(n - j) === 1 && Math.floor((n - j) / 11 * 2) % 4 === i) hit = n - j;
       p.visible = hit !== null && !S.ortho; if (p.visible) p.position.set(15.5, 27, -(hit * CHUNK - d) - 6.2);
     });
-    this.lines.position.z = d % 13; if (this.puddles) this.puddles.offset.y = d / 34 % 1;
+    this.lines.position.z = d % 13; if (this.asphalt) this.asphalt.offset.y = d / 68 % 1; if (this.puddles) this.puddles.offset.y = d / 34 % 1;
     const inT = this.kind(Math.floor((d + 4) / CHUNK)) === 4 && !S.ortho; this.dim = (this.dim ?? 0) + ((inT ? 1 : 0) - (this.dim ?? 0)) * Math.min(1, dt * 5);
     this.hemi.intensity = (S.cyc ? this.ambI : S.amb[2]) * (1 - this.dim * .3); this.lit.value = S.cyc ? Math.max(this.on, this.dim) : 0;
     // virages

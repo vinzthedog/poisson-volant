@@ -109,6 +109,7 @@ function sync(dt) {
   blinkT += dt; const on = blinkT % .5 < .3;
   for (const c of sim.cars) {
     c.o ||= art.vehicle(c.type, c.ci); c.o.position.set(c.x, 0, -(c.z - sim.d)); c.o.rotation.y = -(c.yaw || 0);
+    if (c.o.stop) c.o.stop.visible = c.bk > 0;
     if (c.o.bl) { c.o.bl[0].visible = on && c.blink < 0; c.o.bl[1].visible = on && c.blink > 0; } if (c.type === 'scooter') c.o.inner.rotation.z = c.out !== undefined ? -.18 * Math.sign(c.out - c.x) * Math.min(1, Math.abs(c.out - c.x)) : 0;
   }
   for (const q of oncoming) { q.z -= (q.v + sim.v) * dt; if (q.z < -25) q.z += 300; q.o.position.z = -q.z; }
