@@ -52,9 +52,8 @@ const events = {
   radarOk() { if (mode === 'play') { toast('Radar passé : +500'); snd.tone([660, 880], .16, .07, 0, 'triangle'); } },
   porte(n, lap) { if (mode === 'play') toast(lap ? 'Tour du périph bouclé : +5000' : n, 'porte'); },
   yield(c) { if (mode === 'play' && c?.type) toast(c.type === 'moto' ? 'La moto se range' : 'Le scooter se range'); },
-  urgent(c, behind) { if (mode === 'play') toast(NAMES[c.type] + (behind ? ' derrière toi, laisse passer !' : ' devant, en intervention'), 'sos'); },
-  thanks(c) { if (mode === 'play') { toast('Merci ! +300', 'sos'); snd.tone([660, 880], .16, .07, 0, 'triangle'); } },
-  blocked(c) { if (mode === 'play') toast('Tu bloques ' + { police: 'la police', samu: 'le SAMU', pompiers: 'les pompiers' }[c.type] + ' : −300', 'bad'); },
+  urgent(c) { if (mode === 'play') toast(NAMES[c.type] + ' devant : patiente ou double !', 'sos'); },
+  doubled(c) { if (mode === 'play') { toast(NAMES[c.type] + (c.type === 'pompiers' ? ' doublés' : c.type === 'police' ? ' doublée' : ' doublé') + ' ! +500', 'sos'); snd.tone([660, 880, 1100], .16, .07, 0, 'triangle'); } },
   section(t) { if (mode === 'play') toast({ ramp: 'Insertion à droite', four: 'Passage à 4 voies', worksR: 'Travaux : voie de droite fermée', worksL: 'Travaux : voie de gauche fermée' }[t], t.startsWith('works') ? 'work' : 'porte'); },
   comboLost() {},
 };
@@ -146,7 +145,7 @@ function loop(t) {
   night = art.S.cyc ? art.k : 0; const dark = night > .5; if (dark !== isDark) { isDark = dark; root.dataset.night = dark; }
   if (mode === 'play') { if (wasK === 0 && night > 0 && night < .2) toast('Le soleil se couche'); if (wasK === 1 && night < 1 && night > .8) toast('Le jour se lève'); }
   art.render(); if (mode !== 'menu') drawHud(dt); snd.engine(sim.v, sim.brake, mode === 'play');
-  { const u = sim.cars.find(c => c.urgent), g = u ? u.z - sim.d : 0; snd.siren(mode === 'play' && u ? u.type : null, g, u ? u.x - sim.x : 0); const b = mode === 'play' && u && u.behind && g < -2 && g > -75; $('sos').hidden = !b; if (b) put('sos', NAMES[u.type] + ' à ' + Math.max(1, Math.round(-g - u.L / 2)) + ' m'); }
+  { const u = sim.cars.find(c => c.urgent), g = u ? u.z - sim.d : 0; snd.siren(mode === 'play' && u ? u.type : null, g, u ? u.x - sim.x : 0); }
   // la finesse d'image s'adapte au téléphone
   if (raw < 200) { slow += raw; if (++frames === 90) { if (slow / 90 > 23 && dpr > 1) { dpr = Math.max(1, dpr - .25); size(); } slow = frames = 0; } }
 }

@@ -45,7 +45,6 @@ h1,h2,p,dl,dd{margin:0}
 #toast{position:absolute;top:21%;left:50%;max-width:88%;width:max-content;transform:translate(-50%,8px);padding:9px 18px 7px;font-size:23px;line-height:1.15;font-weight:800;text-align:center;background:var(--card);border:var(--bd);border-radius:var(--r);opacity:0}
 #toast.go{opacity:1;transform:translate(-50%,0);transition:.14s}#toast.bad{background:#d8121b;color:#fff}#toast.sos{background:#1b4fc4;color:#fff;border:3px solid #fff}#toast.work{background:#ffcc00;color:#1a1a1a;border:3px solid #1a1a1a}#toast.porte{background:#0f47b8;color:#fff;border:3px solid #fff}
 #radar{position:absolute;top:calc(var(--t) + 62px);right:14px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;font-weight:800;font-size:19px}#radar b{width:44px;height:44px;border-radius:50%;border:6px solid #d8121b;background:#fff;color:#111;display:grid;place-items:center;font:900 18px/1 "Overpass",Arial;padding-top:3px}#radar.hot{background:#d8121b;color:#fff}
-#sos{position:absolute;left:50%;bottom:calc(var(--b) + 130px);transform:translateX(-50%);padding:7px 16px 5px;font-weight:800;font-size:19px;white-space:nowrap;background:#1b4fc4;color:#fff;border:3px solid #fff;border-radius:var(--r);animation:sos .5s steps(1) infinite}@keyframes sos{50%{background:#0d2f86}}
 #pads>div{position:absolute;bottom:calc(var(--b) + 4px);width:calc(50% - 74px);height:112px;border:3px solid #ffffffb3;border-radius:24px;background:#0000003d;color:#fff;display:grid;place-items:center;align-content:center;gap:4px;font-size:16px;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #000a}#pads svg{width:42px;height:34px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 #pbrake{left:14px}#psteer{right:14px}.lefty #pbrake{left:auto;right:14px}.lefty #psteer{right:auto;left:14px}
 #pbrake.on{background:#d8121bcc;border-color:#fff}#psteer.on{background:#ffffff42}
@@ -56,7 +55,7 @@ h1,h2,p,dl,dd{margin:0}
 dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0 4px;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}dd{font-weight:800;text-align:right}dl{margin-bottom:16px}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:30px;background:#1c1a26;color:#fff;text-align:center}
 @media(max-height:640px){#pads>div{height:88px}}
-@media(prefers-reduced-motion:reduce){#sos{animation:none}#flash.go{animation-duration:.2s;animation-name:fs}@keyframes fs{0%{opacity:.35}100%{opacity:0}}}
+@media(prefers-reduced-motion:reduce){#flash.go{animation-duration:.2s;animation-name:fs}@keyframes fs{0%{opacity:.35}100%{opacity:0}}}
 </style>
 </head>
 <body>
@@ -66,7 +65,7 @@ dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0 4px;bor
   <div id="hud" hidden>
     <div id="top"><div id="sc" class="card"><div id="score">0</div><div id="km">0,0 km</div></div><div id="cb"><span id="combo"></span><i id="cbar"></i></div></div>
     <div id="radar" class="card" hidden><b>50</b><span id="rdist"></span></div>
-    <div id="toast" role="status"></div><div id="sos" hidden></div>
+    <div id="toast" role="status"></div>
     <div id="speed" class="card"><div id="kmh">0</div><small>km/h</small><div id="lives" data-n="3"><i></i><i></i><i></i></div></div>
     <div id="tip" class="card" hidden>Passe entre les files. Attention, certains déboîtent sans clignotant.</div>
   </div>
