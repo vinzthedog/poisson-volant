@@ -61,7 +61,7 @@ const events = {
   yield(c) { if (mode === 'play' && c?.type) toast(c.type === 'moto' ? 'La moto se range' : 'Le scooter se range'); },
   urgent(c) { if (mode === 'play') toast(NAMES[c.type] + ' devant : patiente ou double !', 'sos'); },
   doubled(c) { if (mode === 'play') { toast(NAMES[c.type] + (c.type === 'pompiers' ? ' doublés' : c.type === 'police' ? ' doublée' : ' doublé') + ' ! +500', 'sos'); snd.tone([660, 880, 1100], .16, .07, 0, 'triangle'); } },
-  section(t) { if (mode === 'play') toast({ ramp: 'Insertion à droite', four: 'Passage à 4 voies', worksR: 'Travaux : voie de droite fermée', worksL: 'Travaux : voie de gauche fermée' }[t], t.startsWith('works') ? 'work' : 'porte'); },
+  section(t) { if (mode === 'play') toast({ ramp: 'Insertion à droite', four: 'Passage à 4 voies', worksR: 'Travaux : voie de droite fermée', worksL: 'Travaux : voie de gauche fermée', crashR: 'Accident : voie de droite fermée', crashL: 'Accident : voie de gauche fermée' }[t], /^(works|crash)/.test(t) ? 'work' : 'porte'); },
   comboLost() {},
 };
 function newSim() {

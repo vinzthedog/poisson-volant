@@ -7,11 +7,11 @@ const SIM_SPECS = { citadine: [3.8, 1.74], berline: [4.6, 1.8], suv: [4.4, 1.86]
 const BIG = { truck: 1, semi: 1 }, URGENT = { police: 1, samu: 1, pompiers: 1 };
 const LANE_X = [-3.6, 0, 3.6, 7.2], LANE_V = [54 / 3.6, 48 / 3.6, 43 / 3.6, 40 / 3.6];
 const ease = (a, b, z) => { const k = Math.max(0, Math.min(1, (z - a) / (b - a))); return k * k * (3 - 2 * k); };
-const WORKS = { len: 250, taper: 70 };
+const WORKS = { len: 250, taper: 70 }, CRASH = { len: 150, taper: 55 };
 
 class Sim {
   constructor({ rand = Math.random, lenScale = 1, pace = 1, on = () => {} } = {}) {
-    Object.assign(this, { rand, lenScale, pace, on, d: 0, x: 1.8, tx: 1.8, vx: 0, v: 17, t: 0, brake: false, score: 0, combo: 1, comboT: 0, hits: 0, inv: 0, dead: false, cars: [], near: 0, passed: 0, fines: 0, finesEuro: 0, porte: 0, nextRadar: 1500, lcT: 3, scT: 5, urT: 14, dense: 0, flow: [1, 1, 1, 1], flowTo: [1, .95, 1.05, 1], flT: 5, waves: [], wT: 6, sections: [], bag: ['ramp'],  pitch: 0, id: 0, top: 0 });
+    Object.assign(this, { rand, lenScale, pace, on, d: 0, x: -1.8, tx: -1.8, vx: 0, v: 17, t: 0, brake: false, score: 0, combo: 1, comboT: 0, hits: 0, inv: 0, dead: false, cars: [], near: 0, passed: 0, fines: 0, finesEuro: 0, porte: 0, nextRadar: 1500, lcT: 3, scT: 5, urT: 14, dense: 0, flow: [1, 1, 1, 1], flowTo: [1, .95, 1.05, 1], flT: 5, waves: [], wT: 6, sections: [], bag: ['ramp'],  pitch: 0, id: 0, top: 0 });
     this.plan(); this.fill(40);
   }
   get level() { return Math.min(1, this.d / 9000); }
@@ -29,9 +29,9 @@ class Sim {
   plan(far = 700) {
     let end = this.sections.length ? this.sections[this.sections.length - 1].e : 90;
     while (end < this.d + far) {
-      if (!this.bag.length) { this.bag = ['ramp', 'four', 'worksR', 'ramp', 'worksL', 'four']; for (let i = 5; i > 0; i--) { const j = this.rand() * (i + 1) | 0; [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } }
+      if (!this.bag.length) { this.bag = ['ramp', 'four', 'worksR', 'crashR', 'ramp', 'worksL', 'four', 'crashL']; for (let i = 7; i > 0; i--) { const j = this.rand() * (i + 1) | 0; [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } }
       const type = this.bag.shift(), s = Math.round(end + this.rnd(170, 330)), S = { type, s, id: ++this.id, inT: 0 };
-      if (type === 'ramp') Object.assign(S, { a: s + 14, b: s + 150, e: s + 215 }); else if (type === 'four') Object.assign(S, { a: s + 50, b: s + 430, e: s + 500 }); else Object.assign(S, { a: s + WORKS.taper, b: s + WORKS.len - 12, e: s + WORKS.len, lane: type === 'worksL' ? 0 : 2 });
+      if (type === 'ramp') Object.assign(S, { a: s + 14, b: s + 150, e: s + 215 }); else if (type === 'four') Object.assign(S, { a: s + 50, b: s + 430, e: s + 500 }); else if (type.startsWith('crash')) Object.assign(S, { a: s + CRASH.taper, b: s + CRASH.len - 14, e: s + CRASH.len, lane: type === 'crashL' ? 0 : 2 }); else Object.assign(S, { a: s + WORKS.taper, b: s + WORKS.len - 12, e: s + WORKS.len, lane: type === 'worksL' ? 0 : 2 });
       this.sections.push(S); end = S.e;
     }
     while (this.sections[0].e < this.d - 60) this.sections.shift();
@@ -60,6 +60,8 @@ class Sim {
   wish(c, dt) { // vitesse souhaitée par le conducteur
     let v = c.v0 * this.flow[c.lane] * (1 + .06 * Math.sin(this.t * c.wf * .7 + c.wp * 2));
     for (const w of this.waves) { const q = (c.z - w.z) / w.w, n = Math.abs(w.lane - c.lane); if (n < 2) v *= 1 - w.k * (n ? .35 : 1) * Math.exp(-q * q); }
+    for (const s of this.sections) if (s.type.startsWith('crash') && c.z > s.s + 15 && c.z < s.s + 112) v *= .68; // les curieux ralentissent devant l'accident
+    if (c.lane === 1) for (const u of this.cars) if (u.ask && c.z < u.z + 3 && c.z > u.z - 34) v = Math.min(v, Math.max(3.5, u.v * .5));
     if ((c.lift = (c.lift ?? this.rnd(2, 40)) - dt) < 0) { v *= .6; if (c.lift < -1.8) c.lift = this.rnd(14, 50); } // inattention
     return Math.max(2.2, v);
   }
@@ -158,12 +160,13 @@ class Sim {
     }
     this.merges(dt);
     if ((this.scT -= dt) <= 0 && this.d > 250) {
-      this.scT = this.rnd(1.8, 4.6); const x = this.rand() < .5 ? -1.8 : 1.8, moto = this.rand() < .5;
+      // l'usage : l'interfile se fait entre les deux voies de gauche ; seuls les pressés passent n'importe où
+      this.scT = this.rnd(1.8, 4.6); const moto = this.rand() < .5, rush = this.rand() < .2, x = rush ? (this.rand() < .5 ? -1.8 : 1.8) : this.closed(0, d + 190) ? 1.8 : -1.8;
       if (moto && this.rand() < .3) { // une moto plus rapide remonte derrière nous, par l'autre interfile
-        const o = this.x > 0 ? -1.8 : 1.8, z = d - 24; if (!this.cars.some(c => Math.abs(c.x - o) < c.W / 2 + .5 && Math.abs(c.z - z) < c.L / 2 + 2)) { const c = this.add('moto', -1, z, o); c.v = c.v0 = this.v + this.rnd(4, 8); c.patience = Infinity; }
+        const o = this.x > 0 ? -1.8 : 1.8, z = d - 24; if (!this.cars.some(c => Math.abs(c.x - o) < c.W / 2 + .5 && Math.abs(c.z - z) < c.L / 2 + 2)) { const c = this.add('moto', -1, z, o); c.v = c.v0 = this.v + this.rnd(4, 8); c.patience = Infinity; c.rush = true; }
       } else {
         const z = d + this.rnd(160, 230); if (this.cars.some(c => (c.to !== null && Math.abs(c.z - z) < 40) || (c.lane < 0 && Math.abs(c.x - x) < 1.5 && Math.abs(c.z - z) < 12))) this.scT = .5;
-        else { this.add(moto ? 'moto' : 'scooter', -1, z, x); if (this.rand() < .25) { const c = this.add('scooter', -1, z + this.rnd(7, 13), x); c.v0 = c.v = this.cars[this.cars.length - 2].v0; } } // parfois à deux
+        else { const m = this.add(moto ? 'moto' : 'scooter', -1, z, x); m.rush = rush; if (rush) { m.v = m.v0 = this.rnd(84, 112) / KMH; m.patience = Infinity; } else if (this.rand() < .25) { const c = this.add('scooter', -1, z + this.rnd(7, 13), x); c.v0 = c.v = this.cars[this.cars.length - 2].v0; } } // parfois à deux
       }
     }
     this.dense -= dt; if ((this.urT -= dt) <= 0 && this.d > 500) this.callRescue();
@@ -184,19 +187,19 @@ class Sim {
   urgentNear(c, ch) { return this.cars.some(u => u.urgent && Math.abs(u.x - ch) < 2.2 && c.z > u.z - 12 && c.z < u.z + 75); }
   // Toujours devant nous, dans notre passage, et plus lent : on patiente derrière ou on tente l'autre interfile.
   callRescue() {
-    this.plan(1700); const w = this.sections.filter(s => s.lane !== undefined && s.e > this.d - 30 && s.s < this.d + 1100).map(s => s.lane);
     if (this.cars.some(c => c.urgent)) { this.urT = this.rnd(12, 24); return; }
-    if (w.includes(0) && w.includes(2)) { this.urT = 4; return; }
-    const x = w.includes(0) ? 1.8 : w.includes(2) ? -1.8 : this.x > 0 ? 1.8 : -1.8, z = this.d + 256, v0 = this.rnd(46, 58) / KMH;
+    const z = this.d + 256, shut = i => this.closed(i, z) || this.deadline(i, z) - z < 160, x = shut(0) ? 1.8 : shut(2) || this.rand() < .85 ? -1.8 : 1.8, v0 = this.rnd(46, 58) / KMH;
     if (this.cars.some(c => Math.abs(c.x - x) < c.W / 2 + .9 && Math.abs(c.z - z) < c.L / 2 + 5)) { this.urT = .4; return; }
     const c = this.add(['police', 'samu', 'pompiers'][this.rand() * 3 | 0], -1, z, x);
-    c.urgent = true; c.v = c.v0 = v0; c.hold = 0; c.sw = 0; c.fix = w.length > 0; this.urT = this.rnd(18, 32); this.dense = 9; // la circulation est serrée autour de lui
+    c.urgent = true; c.v = c.v0 = v0; c.hold = 0; c.sw = 0; c.rush = this.rand() < .3; this.urT = this.rnd(18, 32); this.dense = 9; // la circulation est serrée autour de lui
   }
   rescue(c, dt) {
     this.thread(c, dt, 10, 1.6); const back = this.d - c.z, gap = -back; if (!c.seen && gap < 130) { c.seen = true; this.on('urgent', c); } let lim = c.v0;
+    const own = c.ch < 0 ? 0 : 2, end = Math.min(this.closed(own, c.z) ? c.z : Infinity, this.deadline(own, c.z)) - c.z; c.ask = end < 240; // sa voie se ferme : il se rabat, la file du milieu lui fait la place
+    if (c.ask) { if (this.canCross(c, 5) || end < 12) { c.ch = -c.ch; c.sw = 5; c.ask = false; } else if (end < 45) lim = Math.min(lim, Math.max(6.5, (end - 14) * .5)); }
     // il se faufile d'une interfile à l'autre dès que la voie du milieu a un trou, et se retrouve devant nous
-    if ((c.sw -= dt) <= 0 && !c.fix && (c.n || 0) < 3 && gap > 8 + (this.v - c.v) * 1.1 && gap < 75 && Math.abs(this.x) < 3.4 && this.x * c.ch < 0) {
-      const ch = -c.ch; if (!this.cars.some(o => o !== c && (Math.abs(o.x) < 1.7 || Math.abs((o.to !== null ? LANE_X[o.to] : 9)) < 1.7 || (o.lane < 0 && Math.abs(o.x - ch) < 1.5)) && o.z - c.z > -(o.L + c.L) / 2 - 2 && o.z - c.z < (o.L + c.L) / 2 + 12)) { c.ch = ch; c.sw = 5; c.n = (c.n || 0) + 1; }
+    if ((c.sw -= dt) <= 0 && !c.ask && end > 400 && (c.n || 0) < 3 && gap > 8 + (this.v - c.v) * 1.1 && gap < 75 && Math.abs(this.x) < 3.4 && this.x * c.ch < 0 && (c.ch > 0 || c.rush)) {
+      if (this.canCross(c, 12)) { c.ch = -c.ch; c.sw = 5; c.n = (c.n || 0) + 1; }
     }
     if (gap > 0 && gap < 32 && (c.hold += dt) > 14) c.v0 = 130 / KMH; // la voie se dégage enfin, il file
     for (const o of this.cars) if (o !== c && Math.abs(o.x - c.x) < (o.W + c.W) / 2 + .04 && o.z > c.z) {
@@ -207,6 +210,10 @@ class Sim {
     }
     c.v += Math.max(-16 * dt, Math.min(6 * dt, lim - c.v)); c.z += c.v * dt;
     if (!c.done && back > c.L / 2 + 1.5) { c.done = true; this.score += 500; this.on('doubled', c); }
+  }
+  canCross(c, far) { // la voie du milieu a-t-elle un trou, et l'autre interfile est-elle libre ?
+    return !this.cars.some(o => o !== c && (Math.abs(o.x) < 1.7 || Math.abs(o.to !== null ? LANE_X[o.to] : 9) < 1.7 || (o.lane < 0 && Math.abs(o.x + c.ch) < 1.5)) && o.z - c.z > -(o.L + c.L) / 2 - 3 && o.z - c.z < (o.L + c.L) / 2 + far)
+      && !(Math.abs(this.x - c.x) > .9 && c.z - this.d < 9 + Math.max(0, this.v - c.v) * 1.9 && this.d - c.z < 8 + Math.max(0, c.v - this.v)); // jamais sous les roues du joueur
   }
   // Vise le milieu du passage entre les deux files, là où les voitures laissent de la place.
   thread(c, dt, ahead, sp) {
@@ -223,7 +230,14 @@ class Sim {
     if (c.w > c.patience && c.out === undefined) { // il se range pour laisser passer
       const [bl, bh] = this.bounds(c.z + 20), s = [-1.8, 1.8].map(o => (c.ch ?? c.x) + o).find(x => x > bl && x < bh && !(g > -4 && Math.abs(x - this.x) < 1.6) && !this.cars.some(o => o !== c && Math.abs(o.x - x) < 1.6 && Math.abs(o.z - c.z) < (o.L + c.L) / 2 + 2)); if (s !== undefined) { c.out = s; c.blink = Math.sign(s - c.x); this.on('yield', c); }
     }
-    if (c.out === undefined) this.thread(c, dt, 14, 1.8);
+    if (c.out === undefined) {
+      this.thread(c, dt, 14, 1.8);
+      if ((c.sw = (c.sw ?? 1) - dt) <= 0) { // change d'interfile si le sien se ferme, revient à gauche, ou double s'il est pressé
+        const L = this.closed(0, c.z + 90) || this.closed(0, c.z), R = this.closed(2, c.z + 90) || this.closed(2, c.z), left = c.ch < 0;
+        const slow = c.rush && this.cars.some(o => o.lane < 0 && Math.abs(o.x - c.x) < 1 && o.z > c.z && o.z - c.z < 18 && o.v < c.v0 - 2);
+        if ((left ? L || (slow && !R) : R || (!L && (slow || !c.rush))) && this.canCross(c, 16)) { c.ch = -c.ch; c.sw = 5; } else c.sw = .3;
+      }
+    }
     let lim = c.v0; if (g < 0 && Math.abs(c.x - this.x) < .9) lim = Math.min(lim, Math.max(0, this.v + (-g - 5) * .7));
     if (c.out !== undefined) { c.x += Math.max(-3 * dt, Math.min(3 * dt, c.out - c.x)); lim = 40 / KMH; }
     for (const o of this.cars) if (o !== c && o.z > c.z && Math.abs(o.x - c.x) < (o.W + c.W) / 2 + .08) { const q = o.z - c.z - (o.L + c.L) / 2; if (q < 26) lim = Math.min(lim, Math.max(0, o.v + (q - 3) * .7)); }
@@ -236,7 +250,7 @@ class Sim {
       if (Math.abs(rel) < reach) {
         c.min = Math.min(c.min ?? 9, clear);
         if (clear < 0 && was >= reach - .02 && this.inv <= 0) { // choc par l'arrière
-          const dv = this.v - c.v; if (dv > 4.5 && clear < -.12) { this.dead = true; this.on('crash', c, dv); return; }
+          const dv = this.v - c.v; if (dv > 4.5 && this.v > 8 && clear < -.12) { this.dead = true; this.on('crash', c, dv); return; }
           if (clear < -.12) { this.v = Math.max(3, c.v - 1.5); this.d = c.z - reach - .03; c.rel = reach + .03; this.hit(c); if (this.dead) return; continue; }
         }
         if (clear < 0) { // frottement latéral

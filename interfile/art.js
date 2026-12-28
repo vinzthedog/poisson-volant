@@ -265,7 +265,7 @@ class Art {
     if (S.env) sc.environment = this.studio();
 
     this.cam = S.ortho ? new T.OrthographicCamera(-1, 1, 1, -1, -200, 400) : new T.PerspectiveCamera(S.cam.fov, 1, .3, 700);
-    this.buildRoad(); this.buildChunks(); this.buildSky(); this.buildSigns(); this.buildWorks(); this.buildStreaks(); this.buildFx();
+    this.buildRoad(); this.buildChunks(); this.buildSky(); this.buildSigns(); this.buildWorks(); this.buildCrash(); this.buildStreaks(); this.buildFx();
     this.bike = this.buildBike(false); sc.add(this.bike);
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = S.toy ? T.PCFSoftShadowMap : T.PCFShadowMap;
     this.resize(this.w || 400, this.h || 800);
@@ -447,7 +447,12 @@ class Art {
   setRoad(secs, d) {
     this.secs = secs; const w = secs.filter(s => s.lane === undefined && s.e > d - 30).slice(0, 2);
     for (let i = 0; i < 2; i++) { const s = w[i]; if (s) this.wide.value[i].set(s.s - d, s.a - d, s.b - d, s.e - d); else this.wide.value[i].set(9000, 9001, 9002, 9003); }
-    for (const [L, g] of [[0, this.worksL], [2, this.worksR]]) { const s = secs.find(s => s.lane === L && s.e > d - 30); g.visible = !!s && s.s - d < 420; if (s) g.position.z = -(s.s - d); g.arrow.visible = (this.time || 0) % .9 < .55; }
+    for (const [L, g] of [[0, this.worksL], [2, this.worksR]]) { const s = secs.find(s => s.lane === L && s.type.startsWith('works') && s.e > d - 30); g.visible = !!s && s.s - d < 420; if (s) g.position.z = -(s.s - d); g.arrow.visible = (this.time || 0) % .9 < .55; }
+    for (const [t, g] of [['crashL', this.crashL], ['crashR', this.crashR]]) {
+      const s = secs.find(s => s.type === t && s.e > d - 30); g.visible = !!s && s.s - d < 420; if (!g.visible) continue; g.position.z = -(s.s - d); const n = this.time || 0;
+      g.blues.forEach((o, i) => { const f = (n * 2.3 + i * .37) % 1 < .5; o.beacon[0].visible = f; o.beacon[1].visible = !f; }); for (const o of g.warn) for (const l of o.bl) l.visible = n % .8 < .45; // feux de détresse
+      g.smoke.forEach((m, i) => { const k = (n * .32 + i / 4) % 1; m.position.set(g.sx + Math.sin(k * 5 + i) * .22 + k * .5, 1.35 + k * 2.6, -83.6); m.scale.setScalar((.35 + k * 1.1) * Math.min(1, (1 - k) * 4)); });
+    }
   }
 
   // Chantier : biseau de balises, séparateurs, flèche lumineuse, engins et ouvriers.
@@ -492,6 +497,37 @@ class Art {
       g.visible = false; this.scene.add(g); return g;
     };
     this.worksR = make(1); this.worksL = make(-1);
+  }
+  // Accident : deux voitures embouties, police en protection, pompiers et SAMU, cônes posés à la hâte
+  buildCrash() {
+    const S = this.S, C = S.c, O = '#f0641e', Wt = '#f6f3ea', K = '#24252b', len = 150, tp = 55;
+    const make = e => {
+      const b = new Builder(), r = rng(e + 47), ez = (a, q, z) => { const k = Math.max(0, Math.min(1, (z - a) / (q - a))); return k * k * (3 - 2 * k); }, edge = z => e * (5.25 - 3.05 * (ez(0, tp, z) - ez(len - 14, len, z))), cx = e * 3.95, g = new T.Group();
+      for (let z = 2; z < len; z += z < tp ? 5 : 7) { const x = edge(z) + e * .12; b.outline = true; b.box(.42, .06, .42, x, .03, -z, K); b.cyl(.05, .17, .7, x, .4, -z, O, 9); b.outline = false; if (S.cyc) b.emit = '#6a6258'; b.cyl(.095, .125, .16, x, .45, -z, Wt, 9); b.emit = null; }
+      // traces de freinage, huile, verre et morceaux de carrosserie
+      for (const [x, z, w, l, a] of [[-.9, 72, .2, 15, .07], [.5, 72, .2, 15, .07], [.1, 70, .18, 9, -.12]]) b.add(new T.PlaneGeometry(w, l), S.ortho ? '#0a3388' : '#2b282e', new T.Matrix4().makeTranslation(cx + e * x, .017, -z).multiply(new T.Matrix4().makeRotationY(e * a)).multiply(new T.Matrix4().makeRotationX(-Math.PI / 2)));
+      b.add(new T.CircleGeometry(1.1, 14), '#2b282e', b.at(cx - e * .2, .018, -84.5, -Math.PI / 2));
+      for (let i = 0; i < 34; i++) b.box(.07 + r() * .16, .04, .06 + r() * .2, cx + (r() - .5) * 3, .03, -76 - r() * 15, [Wt, '#bfe3ea', '#bfe3ea', K, '#d8261c'][i % 5]);
+      b.outline = true; b.box(1.5, .16, .3, cx - e * .7, .12, -88.8, K, 1); b.cyl(.31, .31, .2, cx + e * .9, .1, -90, K, 12); // pare-chocs et roue arrachés
+      // triangle de présignalisation
+      b.outline = false; if (S.cyc) b.emit = '#8a1a12'; for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + Math.PI / 2, q = a + Math.PI * 2 / 3; b.limb([edge(20) + e * .9 + Math.cos(a) * .42, .42 + Math.sin(a) * .42, -20], [edge(20) + e * .9 + Math.cos(q) * .42, .42 + Math.sin(q) * .42, -20], .06, '#e0241a'); } b.emit = null; b.outline = true;
+      // capots relevés et fumée
+      b.box(1.35, .07, 1.05, cx + e * .1, 1.32, -83.3, C.paint[1 % C.paint.length], 1, 1.05);
+      const man = (x, z, body, band, hat, h = 1, legs = '#23284a') => { const X = cx + x, Z = -z; for (const m of [-.11, .11]) b.limb([X + m, .1, Z], [X + m, .85, Z], .09, legs); b.limb([X, .95, Z], [X, 1.45, Z], .2, body, .23); b.outline = false; if (S.cyc) b.emit = '#7a7a58'; b.cyl(.235, .235, .08, X, 1.18, Z, band, 8); b.emit = null; b.outline = true; b.limb([X - .25, 1.45, Z], [X - .38, 1.02, Z + .2 * h], .06, body); b.limb([X + .25, 1.45, Z], [X + .4, 1.2, Z + .32 * h], .06, body); b.ball(.14, X, 1.72, Z, '#c98f6b'); b.ball(.165, X, 1.79, Z, hat); };
+      const N = '#1f2747', G = '#d9e021';
+      man(-e * 1.05, 57.5, N, G, N); man(e * .9, 68, G, Wt, '#4a2f22', -1); man(e * 1.25, 70, G, Wt, '#1d1a1c'); // agent, conducteurs en gilet
+      man(-e * 1.1, 91, '#2a2f45', '#f4e04a', S.ortho ? '#ffffff' : '#d9dde0'); man(e * .2, 92.5, '#2a2f45', '#f4e04a', '#d9dde0', -1); man(-e * .9, 109.5, Wt, '#1b4fc4', '#3a2a24', 1, Wt);
+      g.add(this.inked(b));
+      const put = (t, ci, x, z, a, y = 0, roll = 0) => { const o = this.vehicle(t, ci); o.position.set(cx + e * x, y, -z); o.rotation.set(0, e * a, roll); g.add(o); return o; };
+      g.blues = [put('police', 0, -.05, 62.5, .2), put('pompiers', 0, .1, 98, -.04), put('samu', 0, .15, 115, .05)]; g.warn = [put('citadine', e > 0 ? 2 : 1, 0, 80.6, .16), put(e > 0 ? 'berline' : 'suv', 3, .1, 86.2, -.2, .02, .03)]; g.blues.forEach(o => { if (o.stop) o.stop.visible = true; });
+      // fumée du moteur : bouffées dessinées
+      g.smoke = [0, 1, 2, 3].map(() => { const q = new Builder(); q.ball(.42, 0, 0, 0, S.ortho ? '#ffffff' : '#b9b2ae'); const m = this.inked(q); g.add(m); return m; }); g.sx = cx + e * .1;
+      // panneaux d'approche
+      const c = this.canvasTex(256, 256), x = c.x; x.lineJoin = 'round'; x.beginPath(); x.moveTo(128, 22); x.lineTo(242, 226); x.lineTo(14, 226); x.closePath(); x.lineWidth = 26; x.strokeStyle = '#d8121b'; x.stroke(); x.fillStyle = '#ffcc00'; x.fill(); x.fillStyle = '#111'; x.fillRect(115, 92, 26, 72); x.beginPath(); x.arc(128, 190, 15, 0, 7); x.fill();
+      for (const dz of [95, 40]) { const q = this.panel(c, 2, 2); q.position.set(e * 5.05, 2.5, dz); if (S.ortho) q.rotation.x = -.7; g.add(q); }
+      g.visible = false; this.scene.add(g); return g;
+    };
+    this.crashR = make(1); this.crashL = make(-1);
   }
 
   buildSky() {
