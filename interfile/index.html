@@ -34,6 +34,7 @@ h1,h2,p,dl,dd{margin:0}
 #pick{padding:14px 16px 10px}
 #pick ul{list-style:none;margin:0 0 8px;padding:0;font-weight:400}#pick li{padding:3px 0}#mbest{font-weight:700;color:var(--soft);margin-bottom:12px}
 .row{display:flex;justify-content:center;flex-wrap:wrap}
+.otell{font-size:15px;font-weight:400;text-align:center;padding:2px 4px 8px}
 /* en jeu */
 #hud{position:absolute;inset:0;pointer-events:none}
 #top{position:absolute;top:var(--t);left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
@@ -81,10 +82,10 @@ dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0 4px;bor
       <ul><li><b id="hbrake"></b> : freiner</li><li><b id="hsteer"></b> : glisser la moto</li><li>L’accélération est automatique</li></ul>
       <p id="mbest"></p>
       <button id="play" class="cta">Jouer</button>
-      <div class="row"><button class="sub ohand"></button><button class="sub osound"></button></div>
+      <div class="row"><button class="sub ohand"></button><button class="sub osound"></button><button class="sub otest">Tester le son</button></div><p class="otell" hidden></p>
     </div>
   </section>
-  <section id="pause" class="modal" hidden><div class="card"><h2>Pause</h2><button id="resume" class="cta">Reprendre</button><div class="row"><button class="sub ohand"></button><button class="sub osound"></button><button id="quit" class="sub">Accueil</button></div></div></section>
+  <section id="pause" class="modal" hidden><div class="card"><h2>Pause</h2><button id="resume" class="cta">Reprendre</button><div class="row"><button class="sub ohand"></button><button class="sub osound"></button><button class="sub otest">Tester le son</button><button id="quit" class="sub">Accueil</button></div><p class="otell" hidden></p></div></section>
   <section id="over" class="modal" hidden><div class="card"><h2 id="ohead"></h2><div id="oscore"></div><dl id="olist"></dl><button id="again" class="cta">Rejouer</button><div class="row"><button id="omenu" class="sub">Accueil</button></div></div></section>
   <div id="fail" hidden>Ce navigateur n’affiche pas la 3D (WebGL). Essaie avec Safari ou Chrome à jour.</div>
 </main>

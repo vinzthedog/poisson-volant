@@ -13,15 +13,26 @@ catch { $('fail').hidden = false; }
 // --- Son : tout est synthétisé ---
 const phone = matchMedia('(pointer:coarse)').matches;
 const snd = {
-  // Sur téléphone : reprend le son après une coupure, et joue même si l'iPhone est en mode silencieux.
+  // Boucle muette en <audio> : force le canal « média », sinon l'iPhone en mode silencieux coupe le son (même méthode que Splash Fish).
+  loop() {
+    if (!sound) { this.mute?.pause(); return; }
+    try {
+      if (!this.mute) {
+        const n = 8000, b = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => { for (let i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); };
+        w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 16000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+        for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, i % 2, true);
+        this.mute = new Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }))); this.mute.loop = true; this.mute.playsInline = true; this.mute.setAttribute('playsinline', '');
+      }
+      if (this.mute.paused) this.mute.play().catch(() => {});
+    } catch {}
+  },
   wake() {
-    if (this.ac && this.ac.state !== 'running') this.ac.resume().catch(() => {});
-    if (sound && phone && !navigator.audioSession) { if (!this.mute) { const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 0; i < n; i++) b.setUint8(44 + i, 128); this.mute = new Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }))); this.mute.loop = true; this.mute.setAttribute('playsinline', ''); } if (this.mute.paused) this.mute.play().catch(() => {}); }
-    else if (!sound) this.mute?.pause();
+    if (phone) this.loop(); const a = this.ac; if (!a || a.state === 'running') return; a.resume().catch(() => {});
+    try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); } catch {}
   },
   on() {
     if (this.ac) { this.wake(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = sound ? 'playback' : 'ambient'; } catch {} const a = this.ac = new AC(); this.wake();
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (phone) this.loop(); try { if (navigator.audioSession) navigator.audioSession.type = sound ? 'playback' : 'ambient'; } catch {} const a = this.ac = new AC(); this.wake();
     this.out = a.createGain(); this.out.gain.value = sound ? .7 : 0; if (phone) { const c = a.createDynamicsCompressor(), g = a.createGain(); c.threshold.value = -20; c.ratio.value = 6; g.gain.value = 1.7; this.out.connect(c).connect(g).connect(a.destination); } else this.out.connect(a.destination);
     const n = this.noise = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), q = n.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1;
     this.eg = a.createGain(); this.eg.gain.value = 0; const lp = this.lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; this.eg.connect(lp).connect(this.out);
@@ -113,7 +124,16 @@ $('play').onclick = play; $('again').onclick = play; $('bpause').onclick = () =>
 const menu = () => { show('menu'); newSim(); }; $('quit').onclick = menu; $('omenu').onclick = menu;
 function opts() { document.querySelectorAll('.osound').forEach(b => { b.textContent = sound ? 'Son activé' : 'Son coupé'; b.setAttribute('aria-pressed', sound); }); document.querySelectorAll('.ohand').forEach(b => { b.textContent = lefty ? 'Frein à droite' : 'Frein à gauche'; }); stage.classList.toggle('lefty', lefty); $('hbrake').textContent = lefty ? 'Pouce droit' : 'Pouce gauche'; $('hsteer').textContent = lefty ? 'Pouce gauche' : 'Pouce droit'; }
 document.querySelectorAll('.osound').forEach(b => b.onclick = () => { sound = !sound; store.set('sound', sound); snd.on(); try { if (navigator.audioSession) navigator.audioSession.type = sound ? 'playback' : 'ambient'; } catch {} if (snd.out) snd.out.gain.value = sound ? .7 : 0; if (sound) snd.tone([660, 880], .18, .12, 0, 'triangle'); opts(); });
-for (const t of ['pointerup', 'touchend', 'click']) window.addEventListener(t, () => { if (snd.ac && !document.hidden) snd.wake(); }, true);
+for (const t of ['pointerup', 'touchend', 'click']) window.addEventListener(t, () => { if (!document.hidden) snd.on(); }, true);
+// Test du son : joue trois notes et dit ce qui bloque
+document.querySelectorAll('.otest').forEach(b => b.onclick = async () => {
+  const say = t => document.querySelectorAll('.otell').forEach(p => { p.hidden = false; p.textContent = t; });
+  if (!sound) { say('Le son est coupé dans le jeu : touche « Son coupé » pour le remettre.'); return; }
+  snd.on(); const a = snd.ac; if (!a) { say('Ce navigateur ne permet pas le son.'); return; }
+  const t0 = a.currentTime; await new Promise(r => setTimeout(r, 250)); [660, 880, 1100].forEach((f, i) => setTimeout(() => snd.tone([f, f * 2], .22, .3, 0, 'triangle'), i * 240)); await new Promise(r => setTimeout(r, 900));
+  const ok = a.state === 'running' && a.currentTime > t0 + .3, code = (ok ? 'A' : 'B') + (snd.mute && !snd.mute.paused ? '1' : '0') + (navigator.audioSession ? '1' : '0');
+  say(ok ? `Trois notes viennent d’être jouées. Rien entendu ? Monte le volume du téléphone. (code ${code})` : `Le son est bloqué ici. Ouvre le jeu dans Safari ou Chrome. (code ${code})`);
+});
 document.querySelectorAll('.ohand').forEach(b => b.onclick = () => { lefty = !lefty; store.set('lefty', lefty); opts(); }); opts();
 
 // --- Boucle ---
