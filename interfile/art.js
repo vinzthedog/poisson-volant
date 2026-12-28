@@ -23,6 +23,24 @@ const STYLES = [
     },
   },
   {
+    id: 'jour', name: 'Sodium de jour',
+    text: 'Le même périph en pleine journée, juste après l’averse. Lumière dorée, zinc et brique, flaques qui reflètent le ciel.',
+    sw: ['#6f9ab5', '#ffd79a', '#a8583c', '#3d4248'],
+    sky: [[0, '#5b8bab'], [.16, '#93b3c0'], [.27, '#d9d8c8'], [.35, '#ffe2b0'], [1, '#e8d3ae']],
+    fog: ['#e6d5b6', 60, 330],
+    amb: ['#cfe0ec', '#8a7460', 1.35], sun: ['#ffdca6', 3.1, [10, 12, 5]],
+    cam: { h: 4.5, back: 8.2, look: 14, ly: .9, fov: 56 },
+    real: true, wet: true, soft: true, shadow: true, env: true, rain: ['#ffffff', .4, 40],
+    c: {
+      road: '#4b4e54', line: '#f3efe4', wall: '#b9b2a4', wall2: '#96907f', ground: '#6d7d4e', metal: '#5b6670',
+      paint: ['#e4e4e0', '#2b2f38', '#9c2a22', '#4d6580', '#a3a7a8', '#1b1d23', '#c9b48e'], glass: '#18212a', dark: '#1a1b1f',
+      tail: '#e0200f', head: '#fff6dc', blink: '#ff9a10', plate: '#f4f3ee', tyre: '#141417',
+      brick: ['#a8583c', '#bd7650', '#94503a'], tower: ['#d6cfc0', '#9fb1ba'], roof: '#6f7a86', win: ['#33424e', '#4a5f6e', '#33424e', '#8fa9b5'],
+      leaf: ['#4c6b38', '#6a8440'], trunk: '#4b3a2d', truck: ['#e2dfd6', '#9c2a22', '#3f5f7a'], landmark: '#a58a72', skyline: '#c3bba9',
+      suit: '#22242b', suit2: '#ff7a1a', helmet: '#f3ede4', bike: '#c4200f', bike2: '#1b1c21', bag: '#ff7a1a',
+    },
+  },
+  {
     id: 'claire', name: 'Ligne claire',
     text: 'Une case de bande dessinée au petit matin. Trait noir, aplats francs, ombres nettes.',
     sw: ['#8fd0cf', '#e8452c', '#f4b92f', '#1c1a26'],
@@ -187,7 +205,7 @@ class Art {
     const S = this.S;
     if (S.toon) return this.bent(new T.MeshToonMaterial({ gradientMap: this.ramp, ...o }));
     if (S.toy) return this.bent(new T.MeshStandardMaterial({ roughness: .32, metalness: 0, envMapIntensity: .55, ...o }));
-    if (S.night) return this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, ...o }));
+    if (S.night || S.real) return this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, envMapIntensity: .7, ...o }));
     return this.bent(new T.MeshLambertMaterial(o));
   }
   paint(c) { return this.paints[c] ||= this.solid({ color: c }); }
@@ -206,9 +224,10 @@ class Art {
     this.glow = this.bent(new T.MeshBasicMaterial({ vertexColors: true, map: this.rad, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }));
     this.ink = S.outline && this.bent(new T.MeshBasicMaterial({ color: S.outline[0], side: T.BackSide }), S.outline[1]);
 
-    const cv = document.createElement('canvas'); cv.width = 4; cv.height = 512;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
     const x = cv.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
-    S.sky.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 4, 512);
+    S.sky.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
+    if (S.soft) { const r = rng(8); for (let i = 0; i < 46; i++) { const cx = r() * 256, cy = 8 + r() * r() * 150, w = 26 + r() * 50, q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, i % 3 ? 'rgba(255,246,228,.34)' : 'rgba(112,132,148,.26)'); q.addColorStop(1, 'rgba(255,246,228,0)'); x.save(); x.translate(cx, cy); x.scale(w, w * .3); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } }
     sc.background = new T.CanvasTexture(cv); sc.background.colorSpace = T.SRGBColorSpace;
     this.fogC = new T.Color(S.fog[0]); sc.fog = new T.Fog(S.fog[0], S.fog[1], S.fog[2]);
 
@@ -230,6 +249,12 @@ class Art {
   }
 
   studio() {
+    if (this.S.real) { // ciel reflété par les flaques et les carrosseries
+      const s = new T.Scene(), g = new T.SphereGeometry(20, 24, 24), P = g.attributes.position, c = [], hi = new T.Color('#7fa9c4'), lo = new T.Color('#ffe6bd').multiplyScalar(1.15), gr = new T.Color('#4a4640');
+      for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 20, k = y < 0 ? gr.clone() : lo.clone().lerp(hi, Math.min(1, y * 1.8)); c.push(k.r, k.g, k.b); }
+      g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); s.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+      const p = new T.PMREMGenerator(this.r), t = p.fromScene(s); p.dispose(); g.dispose(); return t.texture;
+    }
     const s = new T.Scene(); s.background = new T.Color('#c9a89f');
     const add = (w, h, x, y, z, k) => { const m = new T.Mesh(new T.BoxGeometry(w, h, .1), new T.MeshBasicMaterial({ color: new T.Color(k, k, k) })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
     add(6, 3, 4, 7, 4, 9); add(3, 7, -8, 3, 0, 4); add(8, 2, 0, 5, -9, 4);
@@ -241,14 +266,21 @@ class Art {
     for (const g of Object.values(this.geos)) for (const k in g) g[k]?.dispose?.();
     for (const m of Object.values(this.paints)) m.dispose();
     this.chunkGeos.forEach(c => { c.g.dispose(); c.ink?.dispose(); c.glow?.dispose(); });
-    this.scene.background.dispose(); this.scene.environment?.dispose(); this.sun.shadow.map?.dispose(); this.ramp.dispose();
+    this.puddles?.dispose(); this.scene.background.dispose(); this.scene.environment?.dispose(); this.sun.shadow.map?.dispose(); this.ramp.dispose();
   }
 
   // --- Décor ---
   buildRoad() {
     const S = this.S, C = S.c, b = new Builder();
     b.quad(23.4, 340, -5.7, 0, -140, 0, C.road, -Math.PI / 2, 68);
-    this.scene.add(this.road = this.mesh(b.geo(), this.vc, false));
+    let rm = this.vc; this.puddles = null;
+    if (S.wet) { // flaques : zones lisses qui défilent avec la route
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), r = rng(21); x.fillStyle = 'rgb(0,132,0)'; x.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 20; i++) { const cx = r() * 256, cy = r() * 256, w = 8 + r() * 20, h = 10 + r() * 34; for (const o of [-256, 0, 256]) { x.save(); x.translate(cx, cy + o); x.scale(w, h); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(.3, 'rgba(0,38,0,.9)'); q.addColorStop(1, 'rgba(0,38,0,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } }
+      const t = this.puddles = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 340 / 34); t.anisotropy = 8;
+      rm = this.bent(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: t, envMapIntensity: 1 }));
+    }
+    this.scene.add(this.road = this.mesh(b.geo(), rm, false));
     const l = new Builder(), lw = S.toy || S.toon || S.ortho ? .2 : .15;
     for (let i = -2; i < 24; i++) for (const x of [-1.8, 1.8, -9.9, -13.4]) l.quad(lw, 3.4, x, .012, -i * 13, 0, C.line, -Math.PI / 2);
     for (const x of [-5.25, 5.25, -6.5, -16.8]) l.quad(lw, 338, x, .012, -140, 0, C.line, -Math.PI / 2, 68);
@@ -421,10 +453,11 @@ class Art {
     const S = this.S, C = S.c, s = SPECS[t], p = new Builder(), d = new Builder(), g = new Builder(), h = new Builder(), L = s.L, W = s.W, z = L / 2;
     const bev = S.toy ? .13 : .07, r = S.toy ? .24 : .13, wr = S.toy ? .42 : .34;
     const wheels = (zs, R = wr, w = W) => zs.forEach(q => [-1, 1].forEach(e => { d.cyl(R, R, .26, e * (w / 2 - .1), R, q, C.tyre, 14, 0, Math.PI / 2); d.cyl(R * .55, R * .55, .05, e * (w / 2 + .04), R, q, C.plate, 8, 0, Math.PI / 2); }));
+    const lum = S.wet ? ['#4a0a04', '#8a1a0c', '#6a604c', '#3a3428'] : ['#ff2a12', '#b01806', '#ffe2b0', '#8a6a3c'];
     const tails = (y, w, hh, off = .1) => [-1, 1].forEach(e => {
       const x = e * (W / 2 - w / 2 - off); d.outline = false; d.box(w, hh, .08, x, y, z + .02, C.tail); d.outline = true;
-      g.quad(1.7, 1.3, x, y, z + .15, 0, '#ff2a12'); g.quad(.8, 7.5, x, .05, z + 3.2, 0, '#b01806', -Math.PI / 2);
-      h.quad(2.3, 1.9, x, y - .1, -z - .15, 0, '#ffe2b0'); h.quad(1.1, 9, x, .05, -z - 4, 0, '#8a6a3c', -Math.PI / 2);
+      g.quad(1.7, 1.3, x, y, z + .15, 0, lum[0]); g.quad(.8, S.wet ? 4.5 : 7.5, x, .05, z + (S.wet ? 2 : 3.2), 0, lum[1], -Math.PI / 2);
+      h.quad(2.3, 1.9, x, y - .1, -z - .15, 0, lum[2]); h.quad(1.1, 9, x, .05, -z - 4, 0, lum[3], -Math.PI / 2);
     });
     const plate = y => { d.outline = false; d.box(.56, .15, .04, 0, y, z + .05, C.plate); d.box(.06, .15, .045, -.27, y, z + .052, '#1a49b8'); d.outline = true; };
     if (s.belt) {
@@ -455,7 +488,7 @@ class Art {
       for (let i = 0; i < 6; i++) d.box(W / 6, .2, .05, -W / 2 + (i + .5) * W / 6, .8, z + .02, i % 2 ? '#ffffff' : '#d8121b'); d.outline = true;
       d.box(W - .3, .3, 8, 0, .75, .1, C.dark); p.box(W - .05, 2.1, 1.75, 0, 1.75, -z + .9, '#fff'); d.box(W - .3, .85, .05, 0, 2.2, -z, C.glass); tails(.62, .4, .16, .12); wheels([-z + 1.1, z - 1.2, z - 2.3], .46);
     }
-    return this.geos[t] = { p: p.geo(), pi: S.outline && p.geo(true), d: d.geo(), di: S.outline && d.geo(true), g: S.night && g.geo(), h: S.night && h.geo() };
+    return this.geos[t] = { p: p.geo(), pi: S.outline && p.geo(true), d: d.geo(), di: S.outline && d.geo(true), g: (S.night || S.wet) && g.geo(), h: (S.night || S.wet) && h.geo() };
   }
   vehicle(t, ci, front) {
     const key = t + (front ? 'F' : ''), S = this.S, C = S.c; let o = (this.pool[key] ||= []).pop();
@@ -464,12 +497,12 @@ class Art {
       else {
         const G = this.vehicleGeo(t); o = new T.Group(); o.paint = this.mesh(G.p, this.vc); o.add(o.paint, this.mesh(G.d, this.vc));
         if (S.outline) o.add(this.mesh(G.pi, this.ink, false), this.mesh(G.di, this.ink, false));
-        if (S.night) { const g = this.mesh(front ? G.h : G.g, this.glow, false); g.renderOrder = 4; o.add(g); }
+        if (S.night || S.wet) { const g = this.mesh(front ? G.h : G.g, this.glow, false); g.renderOrder = 4; o.add(g); }
         if (S.toy) o.scale.set(1, 1.14, .84);
         const s = SPECS[t]; o.bl = [-1, 1].map(e => {
           const b = new Builder(), y = t === 'truck' ? 1.05 : t === 'van' ? 1.45 : s.belt + .02, x = e * (s.W / 2 - .02);
           b.box(.3, .24, .12, x, y, s.L / 2 + .05, C.blink); b.box(.14, .2, .3, x, y - .2, -s.L / 2 + .5, C.blink);
-          const g = new T.Group(); g.add(this.mesh(b.geo(), this.flat, false)); const h = new Builder(); h.quad(2.6, 2.6, x, y, s.L / 2 + .2, 0, S.night || S.toon || S.toy ? '#ff9a1a' : '#000'); const m = this.mesh(h.geo(), this.glow, false); m.renderOrder = 5; g.add(m);
+          const g = new T.Group(); g.add(this.mesh(b.geo(), this.flat, false)); const h = new Builder(); h.quad(2.6, 2.6, x, y, s.L / 2 + .2, 0, !S.ortho ? '#ff9a1a' : '#000'); const m = this.mesh(h.geo(), this.glow, false); m.renderOrder = 5; g.add(m);
           if (S.ortho) { const a = new Builder(); for (let i = 0; i < 3; i++) a.add(new T.CircleGeometry(.55, 3), C.blink, a.at(e * (s.W / 2 + .7 + i * .62), .06, 0, -Math.PI / 2, 0, e > 0 ? 0 : Math.PI)); g.add(this.mesh(a.geo(), this.flat, false)); }
           g.visible = false; o.add(g); return g;
         });
@@ -554,7 +587,7 @@ class Art {
       for (let j = 0; j < 8 && hit === null; j++) if (this.kind(n - j) === 1 && Math.floor((n - j) / 11 * 2) % 4 === i) hit = n - j;
       p.visible = hit !== null && !S.ortho; if (p.visible) p.position.set(15.5, 27, -(hit * CHUNK - d) - 6.2);
     });
-    this.lines.position.z = d % 13;
+    this.lines.position.z = d % 13; if (this.puddles) this.puddles.offset.y = d / 34 % 1;
     const inT = this.kind(Math.floor((d + 4) / CHUNK)) === 4 && !S.ortho; this.dim = (this.dim ?? 0) + ((inT ? 1 : 0) - (this.dim ?? 0)) * Math.min(1, dt * 5);
     this.hemi.intensity = S.amb[2] * (1 - this.dim * .3); 
     // virages

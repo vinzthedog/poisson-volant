@@ -4,7 +4,7 @@
 const $ = id => document.getElementById(id), root = document.documentElement;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('interfile.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('interfile.' + k, JSON.stringify(v)); } catch {} } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, art, sim, mode = 'menu', style = store.get('style', 1), lefty = store.get('lefty', false), sound = store.get('sound', true), best = store.get('best', 0);
+let renderer, art, sim, mode = 'menu', style = Math.max(0, STYLES.findIndex(s => s.id === store.get('styleId', 'jour'))), lefty = store.get('lefty', false), sound = store.get('sound', true), best = store.get('best', 0);
 let shake = 0, crashT = 0, last = 0, acc = 0, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, frames = 0, gantryN = -1, oncoming = [], blinkT = 0, toastT = 0, countT = 0, liftK = .2;
 
 try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); }
@@ -51,7 +51,7 @@ function newSim() {
   const S = STYLES[style]; sim = new Sim({ lenScale: S.toy ? .84 : 1, pace: S.pace || 1, on: (e, ...a) => events[e]?.(...a) }); gantryN = -1; crashT = 0; shake = 0;
 }
 function setStyle(i) {
-  style = (i + STYLES.length) % STYLES.length; store.set('style', style); const S = STYLES[style];
+  style = (i + STYLES.length) % STYLES.length; store.set('styleId', STYLES[style].id); const S = STYLES[style];
   oncoming = []; sim = null; art.set(style); newSim(); sim.d = 0;
   for (let k = 0; k < 11; k++) { const t = ['citadine', 'berline', 'suv', 'van', 'berline'][k % 5], o = art.vehicle(t, k * 5 + 1, true); o.position.x = [-8.2, -11.6, -15.1][k % 3]; oncoming.push({ o, z: k * 27 + Math.random() * 12, v: 13 + (k % 3) * 2 }); }
   root.dataset.style = S.id; $('sname').textContent = S.name; $('stext').textContent = S.text;
