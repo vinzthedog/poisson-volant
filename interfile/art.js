@@ -6,31 +6,25 @@ const T = THREE;
 const STYLES = [
   {
     id: 'sodium', name: 'Sodium',
-    text: 'Deux heures du matin sous la pluie. Lampadaires orange, feux rouges qui bavent sur le bitume mouillé.',
-    sw: ['#120b14', '#ff8a1f', '#ff2a1a', '#5a2a18'],
-    sky: [[0, '#0f0914'], [.12, '#2a121c'], [.24, '#6e2e14'], [.34, '#c4611f'], [1, '#2a130c']],
-    fog: ['#6b2f12', 30, 250],
-    amb: ['#b0705c', '#4a2012', 2.2], sun: ['#ff9a3c', 1.1, [6, 14, -10]], spot: 7.5,
-    cam: { h: 4.5, back: 8.2, look: 14, ly: .9, fov: 56 },
-    night: true, rain: ['#ffc48a', .3, 260],
-    c: {
-      road: '#1d171d', line: '#c9a887', wall: '#4a3a38', wall2: '#33262a', ground: '#140e12', metal: '#2b2327',
-      paint: ['#d8d2cc', '#23222b', '#6d1f1c', '#3c4250', '#8b8580', '#14131a', '#4b3a2c'], glass: '#0a0910', dark: '#0c0a0e',
-      tail: '#ff2414', head: '#fff0cf', blink: '#ffae1a', plate: '#e9e2d4', tyre: '#08070a',
-      brick: ['#4c2419', '#3b1d1a', '#542d1c'], tower: ['#2b2230', '#231c2a'], roof: '#1d1419', win: ['#ffc36b', '#ff9d3e', '#ffe3ae', '#1a1118', '#1a1118', '#1a1118', '#22161c', '#1a1118'],
-      leaf: ['#231a14', '#2d1f14'], trunk: '#120c0c', truck: ['#8c8078', '#7a2a1c', '#3a4a5c'], landmark: '#ffae4a', skyline: '#3a1a14',
-      suit: '#17141c', suit2: '#ff7a1a', helmet: '#f3ede4', bike: '#c4200f', bike2: '#17141a', bag: '#ff7a1a',
-    },
-  },
-  {
-    id: 'jour', name: 'Sodium de jour',
-    text: 'Le même périph en pleine journée, juste après l’averse. Lumière dorée, zinc et brique, flaques qui reflètent le ciel.',
-    sw: ['#6f9ab5', '#ffd79a', '#a8583c', '#3d4248'],
+    text: 'Le jour tombe pendant que tu roules. Lumière dorée après l’averse, coucher de soleil, puis pluie et lampadaires orange.',
+    sw: ['#6f9ab5', '#ffd79a', '#ff8a1f', '#170d10'],
     sky: [[0, '#5b8bab'], [.16, '#93b3c0'], [.27, '#d9d8c8'], [.35, '#ffe2b0'], [1, '#e8d3ae']],
     fog: ['#e6d5b6', 60, 330],
     amb: ['#cfe0ec', '#8a7460', 1.35], sun: ['#ffdca6', 3.1, [10, 12, 5]],
     cam: { h: 4.5, back: 8.2, look: 14, ly: .9, fov: 56 },
-    real: true, wet: true, soft: true, shadow: true, env: true, rain: ['#ffffff', .4, 40],
+    real: true, shadow: true, env: true, rain: ['#ffe9cf', .35, 260],
+    // clés [jour, crépuscule, nuit] ; durée du cycle en mètres parcourus
+    cyc: {
+      day: 1000, fall: 750, night: 1600, rise: 750,
+      sky: [
+        [[0, '#5b8bab'], [.16, '#93b3c0'], [.27, '#d9d8c8'], [.35, '#ffe2b0'], [1, '#e8d3ae']],
+        [[0, '#35406f'], [.14, '#80588a'], [.25, '#e8765a'], [.35, '#ffb95e'], [1, '#b8643c']],
+        [[0, '#0f0914'], [.12, '#2a121c'], [.24, '#6e2e14'], [.34, '#c4611f'], [1, '#2a130c']]],
+      fog: ['#e6d5b6', '#e08a55', '#5a2610'], near: [60, 45, 30], far: [330, 290, 250],
+      ambA: ['#cfe0ec', '#b58aa8', '#a0604c'], ambB: ['#8a7460', '#6a3f34', '#3a180c'], amb: [1.35, 1.05, .95],
+      sun: ['#ffdca6', '#ff8748', '#ff9a3c'], sunI: [3.1, 2.3, .28], env: [1, .5, .05],
+      landmark: ['#a58a72', '#7d4a48', '#ffae4a'], skyline: ['#c3bba9', '#a65a4a', '#3a1a14'],
+    },
     c: {
       road: '#4b4e54', line: '#f3efe4', wall: '#b9b2a4', wall2: '#96907f', ground: '#6d7d4e', metal: '#5b6670',
       paint: ['#e4e4e0', '#2b2f38', '#9c2a22', '#4d6580', '#a3a7a8', '#1b1d23', '#c9b48e'], glass: '#18212a', dark: '#1a1b1f',
@@ -101,16 +95,16 @@ function rng(seed) { let a = seed * 2654435761 >>> 0; return () => { a = a + 0x6
 
 // --- Assemblage de géométries colorées par sommet ---
 class Builder {
-  constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; this.ink = []; this.outline = true; }
+  constructor() { this.e = []; this.emit = null; this.p = []; this.n = []; this.c = []; this.uv = []; this.ink = []; this.outline = true; }
   add(g, color, m) {
     g = g.index ? g.toNonIndexed() : g;
     if (m) g.applyMatrix4(m);
     g.computeVertexNormals();
-    const c = new T.Color(color), n = g.attributes.position.count;
+    const E = this.emit && new T.Color(this.emit), c = new T.Color(color), n = g.attributes.position.count;
     for (const v of g.attributes.position.array) this.p.push(v);
     for (const v of g.attributes.normal.array) this.n.push(v);
     for (const v of g.attributes.uv.array) this.uv.push(v);
-    for (let i = 0; i < n; i++) { this.c.push(c.r, c.g, c.b); this.ink.push(this.outline); }
+    for (let i = 0; i < n; i++) { this.c.push(c.r, c.g, c.b); this.ink.push(this.outline); this.e.push(...(E ? [E.r, E.g, E.b] : [0, 0, 0])); }
     g.dispose();
     return this;
   }
@@ -157,6 +151,7 @@ class Builder {
     g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    if (this.e.some(v => v)) g.setAttribute('aE', new T.Float32BufferAttribute(this.e, 3));
     return g;
   }
 }
@@ -174,7 +169,7 @@ const SPECS = {
 class Art {
   constructor(renderer) {
     this.r = renderer;
-    this.bend = { value: new T.Vector2() };
+    this.bend = { value: new T.Vector2() }; this.lit = { value: 0 };
     this.rad = this.radial();
     this.i = -1;
   }
@@ -188,16 +183,21 @@ class Art {
   }
 
   // Courbe la route dans le shader : les objets restent droits dans la simulation.
-  bent(m, ink) {
+  bent(m, ink, lit) {
     m.onBeforeCompile = s => {
       s.uniforms.uBend = this.bend;
+      if (lit) { // tout ce qui s'allume la nuit : feux, fenêtres, lampadaires
+        s.uniforms.uLit = this.lit;
+        s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec3 aE; varying vec3 vE;\nvoid main() { vE = aE;');
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uLit; varying vec3 vE;\nvoid main() {').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vE * uLit;');
+      }
       s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec2 uBend;${ink ? 'attribute vec3 aS;' : ''}\nvoid main() {`)
         .replace('#include <project_vertex>', `#include <project_vertex>
           ${ink ? `mvPosition.xyz += normalize(normalMatrix * aS) * ${ink.toFixed(5)} * max(4., -mvPosition.z);` : ''}
           mvPosition.xy += uBend * mvPosition.z * mvPosition.z;
           gl_Position = projectionMatrix * mvPosition;`);
     };
-    m.customProgramCacheKey = () => 'bend' + (ink || '');
+    m.customProgramCacheKey = () => 'bend' + (ink || '') + (lit ? 'E' : '');
     return m;
   }
 
@@ -205,7 +205,7 @@ class Art {
     const S = this.S;
     if (S.toon) return this.bent(new T.MeshToonMaterial({ gradientMap: this.ramp, ...o }));
     if (S.toy) return this.bent(new T.MeshStandardMaterial({ roughness: .32, metalness: 0, envMapIntensity: .55, ...o }));
-    if (S.night || S.real) return this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, envMapIntensity: .7, ...o }));
+    if (S.cyc) { const m = this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, ...o }), 0, !!o.vertexColors); m.kEnv = .7; m.envMapIntensity = .7 * (this.envK ?? 1); this.envM.push(m); return m; }
     return this.bent(new T.MeshLambertMaterial(o));
   }
   paint(c) { return this.paints[c] ||= this.solid({ color: c }); }
@@ -217,19 +217,17 @@ class Art {
     if (this.scene) this.dispose();
     const S = this.S = STYLES[i]; this.i = i;
     const sc = this.scene = new T.Scene();
-    this.paints = {}; this.geos = {}; this.pool = {};
+    this.envM = []; this.k = -1; this.paints = {}; this.geos = {}; this.pool = {};
     this.ramp = new T.DataTexture(new Uint8Array([150, 255]), 2, 1, T.RedFormat); this.ramp.needsUpdate = true;
     this.vc = this.solid({ vertexColors: true, side: T.FrontSide });
     this.flat = this.bent(new T.MeshBasicMaterial({ vertexColors: true }));
     this.glow = this.bent(new T.MeshBasicMaterial({ vertexColors: true, map: this.rad, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }));
+    this.glowN = this.glow.clone(); this.bent(this.glowN); this.glowB = this.glow.clone(); this.bent(this.glowB); // N : seulement la nuit ; B : clignotants
     this.ink = S.outline && this.bent(new T.MeshBasicMaterial({ color: S.outline[0], side: T.BackSide }), S.outline[1]);
 
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
-    const x = cv.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
-    S.sky.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
-    if (S.soft) { const r = rng(8); for (let i = 0; i < 46; i++) { const cx = r() * 256, cy = 8 + r() * r() * 150, w = 26 + r() * 50, q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, i % 3 ? 'rgba(255,246,228,.34)' : 'rgba(112,132,148,.26)'); q.addColorStop(1, 'rgba(255,246,228,0)'); x.save(); x.translate(cx, cy); x.scale(w, w * .3); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } }
+    const cv = this.skyC = document.createElement('canvas'); cv.width = 128; cv.height = 256; this.paintSky(S.sky, S.cyc ? 1 : 0);
     sc.background = new T.CanvasTexture(cv); sc.background.colorSpace = T.SRGBColorSpace;
-    this.fogC = new T.Color(S.fog[0]); sc.fog = new T.Fog(S.fog[0], S.fog[1], S.fog[2]);
+    sc.fog = new T.Fog(S.fog[0], S.fog[1], S.fog[2]);
 
     this.hemi = new T.HemisphereLight(...S.amb); sc.add(this.hemi);
     const sun = this.sun = new T.DirectionalLight(S.sun[0], S.sun[1]);
@@ -238,7 +236,7 @@ class Art {
       sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0025; sun.shadow.normalBias = .09; sun.shadow.radius = S.toy ? 5 : 1;
       Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 42, bottom: -30, near: 1, far: 130 });
     }
-    if (S.spot) { const s = new T.SpotLight('#fff0d8', S.spot, 60, .42, .8, .3); s.position.set(0, 1.1, -.8); s.target.position.set(0, .7, -20); this.spot = s; sc.add(s, s.target); } else this.spot = null;
+    if (S.cyc) { const s = new T.SpotLight('#fff0d8', 0, 60, .42, .8, .3); s.position.set(0, 1.1, -.8); s.target.position.set(0, .7, -20); this.spot = s; sc.add(s, s.target); } else this.spot = null;
     if (S.env) sc.environment = this.studio();
 
     this.cam = S.ortho ? new T.OrthographicCamera(-1, 1, 1, -1, -200, 400) : new T.PerspectiveCamera(S.cam.fov, 1, .3, 700);
@@ -246,6 +244,28 @@ class Art {
     this.bike = this.buildBike(false); sc.add(this.bike);
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = S.toy ? T.PCFSoftShadowMap : T.PCFShadowMap;
     this.resize(this.w || 400, this.h || 800);
+  }
+
+  paintSky(stops, clouds) {
+    const x = this.skyC.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 128, 256);
+    if (clouds > .02) { const r = rng(8); x.globalAlpha = clouds; for (let i = 0; i < 46; i++) { const cx = r() * 128, cy = 4 + r() * r() * 75, w = 13 + r() * 25, q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, i % 3 ? 'rgba(255,240,220,.34)' : 'rgba(104,112,138,.28)'); q.addColorStop(1, 'rgba(255,240,220,0)'); x.save(); x.translate(cx, cy); x.scale(w, w * .3); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } x.globalAlpha = 1; }
+  }
+  // 0 = plein jour, 1 = pleine nuit, selon la distance parcourue.
+  nightAt(d) {
+    const c = this.S.cyc; if (!c) return 0; let m = d % (c.day + c.fall + c.night + c.rise);
+    if (m < c.day) return 0; if ((m -= c.day) < c.fall) return m / c.fall; if ((m -= c.fall) < c.night) return 1; return 1 - (m - c.night) / c.rise;
+  }
+  setTime(k) {
+    if (Math.abs(k - this.k) < .012 && !((k === 0 || k === 1) && this.k !== k)) return; this.k = k;
+    const c = this.S.cyc, j = k < .5 ? 0 : 1, f = k * 2 - j, A = new T.Color(), B = new T.Color(), col = a => A.set(a[j]).lerp(B.set(a[j + 1]), f), num = a => a[j] + (a[j + 1] - a[j]) * f;
+    this.paintSky(c.sky[j].map(([o, h], i) => { const [o2, h2] = c.sky[j + 1][i]; return [o + (o2 - o) * f, A.set(h).lerp(B.set(h2), f).getStyle()]; }), 1 - k * .75); this.scene.background.needsUpdate = true;
+    const F = this.scene.fog; F.color.copy(col(c.fog)); F.near = num(c.near); F.far = num(c.far);
+    this.hemi.color.copy(col(c.ambA)); this.hemi.groundColor.copy(col(c.ambB)); this.ambI = num(c.amb); this.sun.color.copy(col(c.sun)); this.sun.intensity = num(c.sunI);
+    this.envK = num(c.env); for (const m of this.envM) m.envMapIntensity = m.kEnv * this.envK;
+    const on = Math.max(0, Math.min(1, (k - .35) / .4)); this.on = on; // les lumières s'allument au crépuscule
+    this.spot.intensity = 5 * on; this.glow.color.setScalar(.26 + .74 * on); this.glowN.color.setScalar(on); this.glowN.visible = on > 0;
+    this.mLand.color.copy(col(c.landmark)); this.mSky.color.copy(col(c.skyline)); this.beam.material.opacity = .16 * on; this.beam.visible = on > 0;
+    this.rain.geometry.setDrawRange(0, Math.round(30 + 230 * Math.max(0, k * 2 - 1)) * 2);
   }
 
   studio() {
@@ -274,17 +294,17 @@ class Art {
     const S = this.S, C = S.c, b = new Builder();
     b.quad(23.4, 340, -5.7, 0, -140, 0, C.road, -Math.PI / 2, 68);
     let rm = this.vc; this.puddles = null;
-    if (S.wet) { // flaques : zones lisses qui défilent avec la route
+    if (S.cyc) { // flaques : zones lisses qui défilent avec la route
       const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), r = rng(21); x.fillStyle = 'rgb(0,132,0)'; x.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 20; i++) { const cx = r() * 256, cy = r() * 256, w = 8 + r() * 20, h = 10 + r() * 34; for (const o of [-256, 0, 256]) { x.save(); x.translate(cx, cy + o); x.scale(w, h); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(.3, 'rgba(0,38,0,.9)'); q.addColorStop(1, 'rgba(0,38,0,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } }
       const t = this.puddles = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 340 / 34); t.anisotropy = 8;
-      rm = this.bent(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: t, envMapIntensity: 1 }));
+      rm = this.bent(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: t })); rm.kEnv = 1; this.envM.push(rm);
     }
     this.scene.add(this.road = this.mesh(b.geo(), rm, false));
-    const l = new Builder(), lw = S.toy || S.toon || S.ortho ? .2 : .15;
+    const l = new Builder(); if (S.cyc) l.emit = '#54483a'; const lw = S.toy || S.toon || S.ortho ? .2 : .15;
     for (let i = -2; i < 24; i++) for (const x of [-1.8, 1.8, -9.9, -13.4]) l.quad(lw, 3.4, x, .012, -i * 13, 0, C.line, -Math.PI / 2);
     for (const x of [-5.25, 5.25, -6.5, -16.8]) l.quad(lw, 338, x, .012, -140, 0, C.line, -Math.PI / 2, 68);
-    this.lines = this.mesh(l.geo(), this.S.night || S.ortho ? this.flat : this.vc, false); this.scene.add(this.lines);
+    this.lines = this.mesh(l.geo(), S.ortho ? this.flat : this.vc, false); this.scene.add(this.lines);
     const gr = new Builder(); gr.quad(260, 340, 0, -.12, -140, 0, C.ground, -Math.PI / 2, 40); this.scene.add(this.mesh(gr.geo(), this.vc, false));
   }
 
@@ -294,13 +314,13 @@ class Art {
     if (brick) b.box(w + .5, .5, d + .5, x, y0 + h, z, C.roof, 3); else b.box(w * .5, 1.6, d * .4, x, y0 + h + .8, z, C.roof);
     b.outline = false;
     const fl = brick ? 2.9 : 3.3, nf = Math.floor((h - 1) / fl), nz = Math.floor(d / 2.6), nx = Math.floor(w / 2.6);
-    const pick = () => C.win[r() * C.win.length | 0], wh = brick ? 1.6 : 1.9, ww = brick ? 1.05 : 1.9;
+    const lamp = ['#ffc36b', '#ff9d3e', '#ffe3ae'], pick = () => { if (this.S.cyc) b.emit = r() < .4 ? lamp[r() * 3 | 0] : null; return C.win[r() * C.win.length | 0]; }, wh = brick ? 1.6 : 1.9, ww = brick ? 1.05 : 1.9;
     for (let f = 0; f < nf; f++) {
       const y = y0 + 1.7 + f * fl;
       for (let i = 0; i < nz; i++) b.quad(ww, wh, s * (inner - .04), y, z - d / 2 + (i + .5) * d / nz, -s * Math.PI / 2, pick());
       for (let i = 0; i < nx; i++) b.quad(ww, wh, x - w / 2 + (i + .5) * w / nx, y, z + d / 2 + .04, 0, pick());
     }
-    b.outline = true;
+    b.outline = true; b.emit = null;
   }
   tree(b, r, x, y, z) {
     const C = this.S.c, h = 2.2 + r() * 1.6, c = C.leaf[r() * C.leaf.length | 0];
@@ -324,9 +344,9 @@ class Art {
       if (tun) {
         b.box(24, .8, CHUNK, -5.8, 6.7, z0, C.wall2, 6); b.outline = false;
         for (let i = 0; i < 5; i++) {
-          const z = -i * 8 - 4; b.box(.3, .1, 4, 3.4, 6.24, z, C.head); b.box(.3, .1, 4, -3.4, 6.24, z, C.head);
+          const z = -i * 8 - 4; if (S.cyc) b.emit = '#ffc684'; b.box(.3, .1, 4, 3.4, 6.24, z, C.head); b.box(.3, .1, 4, -3.4, 6.24, z, C.head); b.emit = null;
           b.quad(4.5, .5, 5.67, 2.2, z, -Math.PI / 2, C.line);
-          if (S.night) for (const x of [3.4, -3.4]) { gl.quad(5, 9, x, .03, z, 0, '#5a2c0c', -Math.PI / 2); gl.quad(1.8, 1.4, x, 6.1, z + 2, 0, '#ffb050'); }
+          if (S.cyc) for (const x of [3.4, -3.4]) { gl.quad(5, 9, x, .03, z, 0, '#5a2c0c', -Math.PI / 2); gl.quad(1.8, 1.4, x, 6.1, z + 2, 0, '#ffb050'); }
         }
         b.outline = true;
       } else {
@@ -349,8 +369,8 @@ class Art {
         // Lampadaires doubles sur le terre-plein
         if (!S.ortho) for (const z of [-10, -30]) {
           b.cyl(.07, .12, 9, -5.9, 4.5, z, C.metal, 6); b.box(5.4, .12, .16, -5.9, 9, z, C.metal);
-          for (const x of [-3.3, -8.5]) { b.outline = false; b.box(.9, .16, .35, x, 8.9, z, C.head); b.outline = true;
-            if (S.night) { gl.quad(4.6, 4.6, x, 8.8, z + .2, 0, '#ff8a24'); gl.quad(12, 17, x, .03, z, 0, '#6b2c08', -Math.PI / 2); gl.quad(.9, 15, x, .035, z + 7, 0, '#c25a14', -Math.PI / 2); } }
+          for (const x of [-3.3, -8.5]) { b.outline = false; if (S.cyc) b.emit = '#ffd08a'; b.box(.9, .16, .35, x, 8.9, z, C.head); b.emit = null; b.outline = true;
+            if (S.cyc) { gl.quad(4.6, 4.6, x, 8.8, z + .2, 0, '#ff8a24'); gl.quad(12, 17, x, .03, z, 0, '#6b2c08', -Math.PI / 2); gl.quad(.9, 15, x, .035, z + 7, 0, '#c25a14', -Math.PI / 2); } }
         }
       }
       return { k, g: b.geo(), ink: S.outline && b.geo(true), glow: gl.p.length ? gl.geo() : null };
@@ -358,7 +378,7 @@ class Art {
     this.chunks = Array.from({ length: CHUNKS }, () => {
       const g = new T.Group(); g.m = this.mesh(this.chunkGeos[0].g, this.vc); g.add(g.m);
       if (S.outline) { g.i = this.mesh(this.chunkGeos[0].ink, this.ink, false); g.add(g.i); }
-      if (S.night) { g.l = this.mesh(this.chunkGeos[0].glow, this.glow, false); g.l.renderOrder = 3; g.add(g.l); }
+      if (S.cyc) { g.l = this.mesh(this.chunkGeos[0].glow, this.glowN, false); g.l.renderOrder = 3; g.add(g.l); }
       this.scene.add(g); return g;
     });
   }
@@ -370,6 +390,7 @@ class Art {
 
   buildSky() {
     const S = this.S, C = S.c; this.far = new T.Group(); this.scene.add(this.far); if (S.ortho) return;
+    this.mLand = new T.MeshBasicMaterial({ color: C.landmark, fog: false, side: T.DoubleSide }); this.mSky = this.mLand.clone(); this.mSky.color.set(C.skyline);
     const M = c => new T.MeshBasicMaterial({ color: c, fog: false, side: T.DoubleSide });
     // Tour Eiffel, en silhouette
     const s = new T.Shape(), L = [[17, 0], [11.5, 18], [8.2, 30], [5, 50], [2.6, 76], [1.5, 100], [1.3, 112]];
@@ -377,10 +398,10 @@ class Art {
     L.slice().reverse().forEach(p => s.lineTo(...p)); s.lineTo(9.5, 0); s.quadraticCurveTo(8, 14, 0, 15); s.quadraticCurveTo(-8, 14, -9.5, 0);
     const h = new T.Path(); h.moveTo(-4.8, 21.5); h.lineTo(4.8, 21.5); h.lineTo(3.2, 29); h.lineTo(-3.2, 29); s.holes.push(h);
     const h2 = new T.Path(); h2.moveTo(-2.6, 34); h2.lineTo(2.6, 34); h2.lineTo(.9, 66); h2.lineTo(-.9, 66); s.holes.push(h2);
-    const e = this.eiffel = new T.Group(); e.add(new T.Mesh(new T.ShapeGeometry(s), M(C.landmark)));
-    for (const [w, y] of [[25, 18.5], [15.5, 31.5], [4.4, 101]]) { const p = new T.Mesh(new T.PlaneGeometry(w, 2.4), M(C.landmark)); p.position.set(0, y, .2); e.add(p); }
+    const e = this.eiffel = new T.Group(); e.add(new T.Mesh(new T.ShapeGeometry(s), this.mLand));
+    for (const [w, y] of [[25, 18.5], [15.5, 31.5], [4.4, 101]]) { const p = new T.Mesh(new T.PlaneGeometry(w, 2.4), this.mLand); p.position.set(0, y, .2); e.add(p); }
     if (S.outline) { const o = new T.Mesh(new T.ShapeGeometry(s), M(S.outline[0])); o.scale.set(1.05, 1.006, 1); o.position.set(0, -.4, -.5); e.add(o); }
-    if (S.night) { // phare tournant
+    if (S.cyc) { // phare tournant
       const bs = new T.Shape(); bs.moveTo(0, 0); bs.lineTo(210, 13); bs.lineTo(210, -13); 
       this.beam = new T.Mesh(new T.ShapeGeometry(bs), new T.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide }));
       this.beam.position.set(0, 124, 1); e.add(this.beam);
@@ -390,7 +411,7 @@ class Art {
     const r = rng(77), k = new T.Shape(); k.moveTo(-420, -8); let x = -420;
     while (x < 420) { const w = 9 + r() * 16, t = 9 + r() * 13; k.lineTo(x, t); k.lineTo(x + w * .15, t + 3); k.lineTo(x + w * .85, t + 3); k.lineTo(x + w, t); x += w; }
     k.lineTo(420, -8);
-    const sk = new T.Mesh(new T.ShapeGeometry(k), M(C.skyline)); sk.position.z = -425; this.far.add(sk);
+    const sk = new T.Mesh(new T.ShapeGeometry(k), this.mSky); sk.position.z = -425; this.far.add(sk);
     if (S.outline) { const o = new T.Mesh(new T.ShapeGeometry(k), M(S.outline[0])); o.position.set(0, .9, -425.6); this.far.add(o); }
     if (S.clouds) for (const [cx, cy, q] of [[-75, 150, 1.1], [62, 190, 1.4], [30, 112, .7], [-150, 120, 1], [170, 140, 1.2]]) {
       for (const [col, g, z] of [[S.outline[0], 1.1, -441], ['#fffaf0', 0, -440]]) {
@@ -417,9 +438,9 @@ class Art {
     const p = this.panel(t, 1.9, 1.9); p.position.set(5, 4.3, .2); if (S.ortho) p.rotation.x = -.7; this.radar.add(p);
     this.scene.add(this.gantry, this.radar);
     this.neon = ['ORBIA', 'Velours', 'KORDA', 'Zénitel'].map((n, i) => {
-      const t = this.canvasTex(512, 128), x = t.x, c = S.night ? ['#ff5a3c', '#ffe0a8', '#ffb43c', '#ff8f70'][i] : ['#e8452c', '#2c4a7c', '#1f8f93', '#d8121b'][i];
-      x.font = `${i % 2 ? 'italic ' : ''}900 104px "Overpass",Arial`; x.textAlign = 'center'; x.fillStyle = c; if (S.night) { x.shadowColor = c; x.shadowBlur = 16; } x.fillText(n, 256, 102, 490);
-      const p = this.panel(t, 11, 2.8); p.material.fog = !S.night; p.visible = false; this.scene.add(p); return p;
+      const t = this.canvasTex(512, 128), x = t.x, c = S.cyc ? ['#ff5a3c', '#ffe0a8', '#ffb43c', '#ff8f70'][i] : ['#e8452c', '#2c4a7c', '#1f8f93', '#d8121b'][i];
+      x.font = `${i % 2 ? 'italic ' : ''}900 104px "Overpass",Arial`; x.textAlign = 'center'; x.fillStyle = c; if (S.cyc) { x.shadowColor = c; x.shadowBlur = 16; } x.fillText(n, 256, 102, 490);
+      const p = this.panel(t, 11, 2.8); p.material.fog = !S.cyc; p.visible = false; this.scene.add(p); return p;
     });
   }
   setGantry(name, next, min) {
@@ -453,10 +474,10 @@ class Art {
     const S = this.S, C = S.c, s = SPECS[t], p = new Builder(), d = new Builder(), g = new Builder(), h = new Builder(), L = s.L, W = s.W, z = L / 2;
     const bev = S.toy ? .13 : .07, r = S.toy ? .24 : .13, wr = S.toy ? .42 : .34;
     const wheels = (zs, R = wr, w = W) => zs.forEach(q => [-1, 1].forEach(e => { d.cyl(R, R, .26, e * (w / 2 - .1), R, q, C.tyre, 14, 0, Math.PI / 2); d.cyl(R * .55, R * .55, .05, e * (w / 2 + .04), R, q, C.plate, 8, 0, Math.PI / 2); }));
-    const lum = S.wet ? ['#4a0a04', '#8a1a0c', '#6a604c', '#3a3428'] : ['#ff2a12', '#b01806', '#ffe2b0', '#8a6a3c'];
+    const lum = ['#ff2a12', '#b01806', '#ffe2b0', '#8a6a3c'];
     const tails = (y, w, hh, off = .1) => [-1, 1].forEach(e => {
-      const x = e * (W / 2 - w / 2 - off); d.outline = false; d.box(w, hh, .08, x, y, z + .02, C.tail); d.outline = true;
-      g.quad(1.7, 1.3, x, y, z + .15, 0, lum[0]); g.quad(.8, S.wet ? 4.5 : 7.5, x, .05, z + (S.wet ? 2 : 3.2), 0, lum[1], -Math.PI / 2);
+      const x = e * (W / 2 - w / 2 - off); d.outline = false; d.emit = '#ff2414'; d.box(w, hh, .08, x, y, z + .02, C.tail); d.emit = null; d.outline = true;
+      g.quad(1.7, 1.3, x, y, z + .15, 0, lum[0]); g.quad(.8, 7.5, x, .05, z + 3.2, 0, lum[1], -Math.PI / 2);
       h.quad(2.3, 1.9, x, y - .1, -z - .15, 0, lum[2]); h.quad(1.1, 9, x, .05, -z - 4, 0, lum[3], -Math.PI / 2);
     });
     const plate = y => { d.outline = false; d.box(.56, .15, .04, 0, y, z + .05, C.plate); d.box(.06, .15, .045, -.27, y, z + .052, '#1a49b8'); d.outline = true; };
@@ -471,9 +492,9 @@ class Art {
       d.side(sc(.86, .66), W * .95 + .03, C.glass, gl); d.side(sc(1, .7, .03), W * .78, C.glass, gl); d.outline = true;
       d.box(W * .98, .2, .1, 0, .36, z - .01, C.dark); d.box(W * .98, .2, .1, 0, .36, -z + .01, C.dark);
       tails(B - .16, t === 'suv' ? .3 : .42, t === 'citadine' ? .26 : .17); plate(.58);
-      [-1, 1].forEach(q => { d.outline = false; d.box(.36, .16, .06, q * (W / 2 - .28), B - .24, -z - .01, C.head); d.outline = true; p.box(.22, .16, .12, q * (W / 2 + .06), B + .1, a + .42, '#fff'); });
+      [-1, 1].forEach(q => { d.outline = false; d.emit = '#fff0cf'; d.box(.36, .16, .06, q * (W / 2 - .28), B - .24, -z - .01, C.head); d.emit = null; d.outline = true; p.box(.22, .16, .12, q * (W / 2 + .06), B + .1, a + .42, '#fff'); });
       wheels([-z + .8, z - .75]);
-      if (t === 'taxi') { d.box(.62, .2, .22, 0, H + .1, .3, '#36c26a'); g.quad(1.5, 1, 0, H + .12, .5, 0, '#1a7a3a'); }
+      if (t === 'taxi') { d.emit = '#36c26a'; d.box(.62, .2, .22, 0, H + .1, .3, '#36c26a'); d.emit = null; g.quad(1.5, 1, 0, H + .12, .5, 0, '#1a7a3a'); }
       if (t === 'suv') [-1, 1].forEach(q => d.box(.05, .06, 1.6, q * .62, H + .04, .3, C.dark));
       d.cyl(.05, .05, .12, -W / 2 + .4, .27, z + .03, C.metal, 6, Math.PI / 2);
     } else if (t === 'van') {
@@ -488,7 +509,7 @@ class Art {
       for (let i = 0; i < 6; i++) d.box(W / 6, .2, .05, -W / 2 + (i + .5) * W / 6, .8, z + .02, i % 2 ? '#ffffff' : '#d8121b'); d.outline = true;
       d.box(W - .3, .3, 8, 0, .75, .1, C.dark); p.box(W - .05, 2.1, 1.75, 0, 1.75, -z + .9, '#fff'); d.box(W - .3, .85, .05, 0, 2.2, -z, C.glass); tails(.62, .4, .16, .12); wheels([-z + 1.1, z - 1.2, z - 2.3], .46);
     }
-    return this.geos[t] = { p: p.geo(), pi: S.outline && p.geo(true), d: d.geo(), di: S.outline && d.geo(true), g: (S.night || S.wet) && g.geo(), h: (S.night || S.wet) && h.geo() };
+    return this.geos[t] = { p: p.geo(), pi: S.outline && p.geo(true), d: d.geo(), di: S.outline && d.geo(true), g: (S.cyc) && g.geo(), h: (S.cyc) && h.geo() };
   }
   vehicle(t, ci, front) {
     const key = t + (front ? 'F' : ''), S = this.S, C = S.c; let o = (this.pool[key] ||= []).pop();
@@ -497,12 +518,12 @@ class Art {
       else {
         const G = this.vehicleGeo(t); o = new T.Group(); o.paint = this.mesh(G.p, this.vc); o.add(o.paint, this.mesh(G.d, this.vc));
         if (S.outline) o.add(this.mesh(G.pi, this.ink, false), this.mesh(G.di, this.ink, false));
-        if (S.night || S.wet) { const g = this.mesh(front ? G.h : G.g, this.glow, false); g.renderOrder = 4; o.add(g); }
+        if (S.cyc) { const g = this.mesh(front ? G.h : G.g, this.glow, false); g.renderOrder = 4; o.add(g); }
         if (S.toy) o.scale.set(1, 1.14, .84);
         const s = SPECS[t]; o.bl = [-1, 1].map(e => {
           const b = new Builder(), y = t === 'truck' ? 1.05 : t === 'van' ? 1.45 : s.belt + .02, x = e * (s.W / 2 - .02);
           b.box(.3, .24, .12, x, y, s.L / 2 + .05, C.blink); b.box(.14, .2, .3, x, y - .2, -s.L / 2 + .5, C.blink);
-          const g = new T.Group(); g.add(this.mesh(b.geo(), this.flat, false)); const h = new Builder(); h.quad(2.6, 2.6, x, y, s.L / 2 + .2, 0, !S.ortho ? '#ff9a1a' : '#000'); const m = this.mesh(h.geo(), this.glow, false); m.renderOrder = 5; g.add(m);
+          const g = new T.Group(); g.add(this.mesh(b.geo(), this.flat, false)); const h = new Builder(); h.quad(2.6, 2.6, x, y, s.L / 2 + .2, 0, !S.ortho ? '#ff9a1a' : '#000'); const m = this.mesh(h.geo(), this.glowB, false); m.renderOrder = 5; g.add(m);
           if (S.ortho) { const a = new Builder(); for (let i = 0; i < 3; i++) a.add(new T.CircleGeometry(.55, 3), C.blink, a.at(e * (s.W / 2 + .7 + i * .62), .06, 0, -Math.PI / 2, 0, e > 0 ? 0 : Math.PI)); g.add(this.mesh(a.geo(), this.flat, false)); }
           g.visible = false; o.add(g); return g;
         });
@@ -523,7 +544,7 @@ class Art {
     b.side([[-.98, .78], [-.7, 1.2], [-.45, 1.05], [-.6, .7]], .4 * k, A, { r: .06, bevel: .05 });
     b.box(.2, .07, .5, 0, .96, .5, C.bike2); b.limb([0, .4, .66], [0, .5, .1], .05, C.bike2);
     b.cyl(.075, .06, .62, .22, .5, .62, S.toy ? '#ffd02e' : C.metal, 9, 1.25);
-    b.outline = false; b.box(.24, .07, .06, 0, .9, .92, C.tail); b.box(.22, .14, .03, 0, .66, .94, C.plate); b.outline = true; b.limb([0, .88, .86], [0, .66, .93], .03, C.bike2);
+    b.outline = false; b.emit = '#ff2414'; b.box(.24, .07, .06, 0, .9, .92, C.tail); b.emit = null; b.box(.22, .14, .03, 0, .66, .94, C.plate); b.outline = true; b.limb([0, .88, .86], [0, .66, .93], .03, C.bike2);
     b.limb([-.38, 1.1, -.5], [.38, 1.1, -.5], .028, C.bike2);
     for (const e of [-1, 1]) { b.limb([e * .3, 1.1, -.5], [e * .42, 1.28, -.56], .015, C.bike2); b.box(.16, .09, .04, e * .44, 1.3, -.56, C.bike2); }
     // pilote
@@ -538,13 +559,13 @@ class Art {
     if (!courier) { b.outline = false; b.box(.055, .02, .24, 0, 1.79 + .18 * k, -.08, C.bike); b.box(.055, .2, .02, 0, 1.8, -.1 + .185 * k, C.bike); b.outline = true; }
     if (courier) { b.box(.52, .5, .42, 0, 1.42, .5, C.bag); b.outline = false; b.box(.36, .1, .02, 0, 1.46, .72, C.plate); b.outline = true; }
     const o = new T.Group(), inner = this.inked(b); o.add(inner); o.inner = inner; o.scale.setScalar(S.ortho ? 1.25 : 1.12);
-    if (S.night) {
+    if (S.cyc) {
       const g = new Builder(); g.quad(1.3, .9, 0, .9, 1, 0, '#ff2a12'); g.quad(.6, 4, 0, .05, 2.4, 0, '#8a1405', -Math.PI / 2);
       if (!courier) { g.quad(5, 20, 0, .045, -12, 0, '#8a7458', -Math.PI / 2); g.quad(2.2, 7, 0, .046, -5, 0, '#6a583e', -Math.PI / 2); }
-      const m = this.mesh(g.geo(), this.glow, false); m.renderOrder = 4; o.add(m);
+      const m = this.mesh(g.geo(), this.glowN, false); m.renderOrder = 4; o.add(m);
     }
-    const br = new Builder(); br.box(.36, .11, .07, 0, .9, .94, S.ortho ? '#ffffff' : '#ff5a3c'); if (S.night) br.outline = false;
-    o.brake = new T.Group(); o.brake.add(this.mesh(br.geo(), this.flat, false)); const bg = new Builder(); bg.quad(2.4, 1.6, 0, .9, 1.02, 0, S.ortho ? '#000000' : '#ff2a12'); o.brake.add(this.mesh(bg.geo(), this.glow, false)); o.brake.visible = false; inner.add(o.brake);
+    const br = new Builder(); br.box(.36, .11, .07, 0, .9, .94, S.ortho ? '#ffffff' : '#ff5a3c'); 
+    o.brake = new T.Group(); o.brake.add(this.mesh(br.geo(), this.flat, false)); const bg = new Builder(); bg.quad(2.4, 1.6, 0, .9, 1.02, 0, S.ortho ? '#000000' : '#ff2a12'); o.brake.add(this.mesh(bg.geo(), this.glowB, false)); o.brake.visible = false; inner.add(o.brake);
     return o;
   }
 
@@ -577,6 +598,7 @@ class Art {
 
   // Place le décor pour une distance parcourue d ; st = état visuel de la moto.
   frame(d, dt, st) {
+    if (this.S.cyc) this.setTime(this.nightAt(d * (st.fast || 1)));
     const S = this.S, n0 = Math.floor(d / CHUNK) - 1; this.time = (this.time || 0) + dt;
     for (let i = 0; i < CHUNKS; i++) {
       const n = n0 + i, o = this.chunks[i], c = this.chunkGeos[this.kind(n)]; o.m.geometry = c.g; if (o.i) o.i.geometry = c.ink;
@@ -589,7 +611,7 @@ class Art {
     });
     this.lines.position.z = d % 13; if (this.puddles) this.puddles.offset.y = d / 34 % 1;
     const inT = this.kind(Math.floor((d + 4) / CHUNK)) === 4 && !S.ortho; this.dim = (this.dim ?? 0) + ((inT ? 1 : 0) - (this.dim ?? 0)) * Math.min(1, dt * 5);
-    this.hemi.intensity = S.amb[2] * (1 - this.dim * .3); 
+    this.hemi.intensity = (S.cyc ? this.ambI : S.amb[2]) * (1 - this.dim * .3); this.lit.value = S.cyc ? Math.max(this.on, this.dim) : 0;
     // virages
     const bx = Math.sin(d / 340) * .6 + Math.sin(d / 151) * .4;
     if (!S.ortho) { this.bend.value.set(bx * .00105, -.00012); this.far.position.x = -bx * 26; } else this.bend.value.set(0, 0);
@@ -609,7 +631,7 @@ class Art {
     this.far.position.z = 0;
     // pluie ou traits de vitesse
     if (this.rainN) {
-      const A = this.rain.geometry.attributes.position, a = A.array, rn = S.night, fall = rn ? 13 : 0, len = rn ? .018 : .05, roof = this.dim > .5; this.rain.visible = !roof && (rn || st.v > 18);
+      const A = this.rain.geometry.attributes.position, a = A.array, rn = S.cyc && this.k > .55, fall = rn ? 13 : 0, len = rn ? .018 : .05, roof = this.dim > .5; this.rain.visible = !roof && (rn || st.v > 18);
       this.rainP.forEach((p, i) => { p[2] += st.v * dt; p[1] -= fall * dt; if (p[2] > 7 || p[1] < 0) { p[0] = st.x + Math.random() * 18 - 9; if (!rn && Math.abs(p[0] - st.x) < 2.6) p[0] += 5 * Math.sign(p[0] - st.x || 1); p[1] = Math.random() * 9 + (rn ? 1 : .3); p[2] = -Math.random() * 55; } const j = i * 6; a[j] = a[j + 3] = p[0]; a[j + 1] = p[1]; a[j + 2] = p[2]; a[j + 4] = p[1] + fall * len; a[j + 5] = p[2] - Math.max(3, st.v) * len; }); A.needsUpdate = true;
     }
     const P = this.sparks.geometry.attributes.position; this.sp.forEach((s, i) => { if (s.t > 0) { s.t -= dt; s.v[1] -= 14 * dt; for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt; } P.setXYZ(i, s.p[0], s.t > 0 ? Math.max(.05, s.p[1]) : -50, s.p[2]); }); P.needsUpdate = true;

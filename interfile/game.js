@@ -4,8 +4,8 @@
 const $ = id => document.getElementById(id), root = document.documentElement;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('interfile.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('interfile.' + k, JSON.stringify(v)); } catch {} } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, art, sim, mode = 'menu', style = Math.max(0, STYLES.findIndex(s => s.id === store.get('styleId', 'jour'))), lefty = store.get('lefty', false), sound = store.get('sound', true), best = store.get('best', 0);
-let shake = 0, crashT = 0, last = 0, acc = 0, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, frames = 0, gantryN = -1, oncoming = [], blinkT = 0, toastT = 0, countT = 0, liftK = .2;
+let renderer, art, sim, mode = 'menu', style = Math.max(0, STYLES.findIndex(s => s.id === store.get('styleId', 'sodium'))), lefty = store.get('lefty', false), sound = store.get('sound', true), best = store.get('best', 0);
+let shake = 0, crashT = 0, last = 0, acc = 0, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, frames = 0, gantryN = -1, oncoming = [], blinkT = 0, toastT = 0, countT = 0, liftK = .2, night = 0, isDark = null;
 
 try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); }
 catch { $('fail').hidden = false; }
@@ -135,7 +135,9 @@ function loop(t) {
   } else if (mode === 'crash') { crashT += dt; sim.v = Math.max(0, sim.v - 60 * dt); sim.d -= 5 * Math.exp(-crashT * 4) * dt; if (crashT < .5) art.burst(sim.x, .1, .3, 1); if (crashT > 1.5) over(); }
   const still = mode === 'pause' || mode === 'over' ? 0 : dt; shake = Math.max(0, shake - dt * .8);
   const lift = mode === 'menu' ? .2 : .07; liftK += (lift - liftK) * Math.min(1, dt * 6); art.lift(liftK);
-  sync(still); art.frame(sim.d, still, { x: sim.x, vx: mode === 'crash' ? 0 : sim.vx, v: sim.v, pitch: sim.pitch, brake: sim.brake, shake: calm ? 0 : shake + (mode === 'play' ? Math.max(0, sim.v - 30) * .0016 : 0), crash: sim.dead ? Math.min(1, crashT * 3.5) || .01 : 0 });
+  sync(still); const wasK = night; art.frame(sim.d, still, { fast: mode === 'menu' ? 2.4 : 1, x: sim.x, vx: mode === 'crash' ? 0 : sim.vx, v: sim.v, pitch: sim.pitch, brake: sim.brake, shake: calm ? 0 : shake + (mode === 'play' ? Math.max(0, sim.v - 30) * .0016 : 0), crash: sim.dead ? Math.min(1, crashT * 3.5) || .01 : 0 });
+  night = art.S.cyc ? art.k : 0; const dark = night > .5; if (dark !== isDark) { isDark = dark; root.dataset.night = dark; }
+  if (mode === 'play') { if (wasK === 0 && night > 0 && night < .2) toast('Le soleil se couche'); if (wasK === 1 && night < 1 && night > .8) toast('Le jour se lève'); }
   art.render(); if (mode !== 'menu') drawHud(dt); snd.engine(sim.v, sim.brake, mode === 'play');
   // la finesse d'image s'adapte au téléphone
   if (raw < 200) { slow += raw; if (++frames === 90) { if (slow / 90 > 23 && dpr > 1) { dpr = Math.max(1, dpr - .25); size(); } slow = frames = 0; } }

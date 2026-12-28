@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Interfile</title>
-<meta name="claude:search" content="Interfile, jeu de moto vertical pour téléphone. On remonte en interfile un périphérique parisien à trois voies : le pouce droit déplace la moto, le pouce gauche freine, l'accélération est automatique. L'écran d'accueil permet de comparer et de jouer cinq directions artistiques : nuit sodium, sodium de jour après la pluie, ligne claire, circuit jouet, signalétique. Genre : traffic rider, endless runner, arcade.">
+<meta name="claude:search" content="Interfile, jeu de moto vertical pour téléphone. On remonte en interfile un périphérique parisien à trois voies : le pouce droit déplace la moto, le pouce gauche freine, l'accélération est automatique. L'écran d'accueil permet de comparer et de jouer quatre directions artistiques : sodium (la partie passe du jour à la nuit), ligne claire, circuit jouet, signalétique. Genre : traffic rider, endless runner, arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c1a26">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Balsamiq+Sans:wght@400;700&family=Overpass:wght@600;800;900&family=Saira+Extra+Condensed:wght@500;800&display=swap">
 <style>
 :root{--ink:#fff;--card:#1c1a26;--cta:#e8452c;--ctaink:#fff;--soft:#fff;--out:#0b0a10;--r:14px;--bd:0 solid transparent;--f:"Overpass",Arial,sans-serif;--sh:none;--big:52px}
-[data-style=sodium]{--card:#170d10;--ink:#ffe9cf;--cta:#ff8a1f;--ctaink:#1b0c05;--soft:#ffb46a;--out:#0b0608;--r:4px;--f:"Saira Extra Condensed","Arial Narrow",sans-serif;--big:68px}
-[data-style=jour]{--card:#fbf6ea;--ink:#23262c;--cta:#b5431f;--ctaink:#fff;--soft:#9c3216;--out:#6f9ab5;--r:4px;--f:"Saira Extra Condensed","Arial Narrow",sans-serif;--big:68px}
+[data-style=sodium]{--card:#fbf6ea;--ink:#23262c;--cta:#b5431f;--ctaink:#fff;--soft:#9c3216;--out:#6f9ab5;--r:4px;--f:"Saira Extra Condensed","Arial Narrow",sans-serif;--big:68px}
+[data-style=sodium][data-night=true]{--card:#170d10;--ink:#ffe9cf;--cta:#ff8a1f;--ctaink:#1b0c05;--soft:#ffb46a;--out:#0b0608;--r:4px;--f:"Saira Extra Condensed","Arial Narrow",sans-serif;--big:68px}
 [data-style=claire]{--card:#fffaf0;--ink:#1c1a26;--cta:#e8452c;--ctaink:#fff;--soft:#a92a16;--out:#1f8f93;--r:10px;--bd:3px solid #1c1a26;--f:"Balsamiq Sans","Comic Sans MS",sans-serif;--big:50px}
 [data-style=jouet]{--card:#fff8ec;--ink:#3a3f50;--cta:#2f6fd0;--ctaink:#fff;--soft:#c22f2b;--out:#ffb9ae;--r:26px;--f:"Baloo 2","Trebuchet MS",sans-serif;--sh:0 6px 0 #0000001f;--big:46px}
 [data-style=signal]{--card:#fff;--ink:#0a2f80;--cta:#ffcc00;--ctaink:#0a1d4a;--soft:#0a2f80;--out:#0a3388;--r:12px;--bd:4px solid #0f47b8;--f:"Overpass",Arial,sans-serif;--big:50px}
@@ -23,7 +23,7 @@ body{display:grid;place-items:center;font:600 17px/1.35 var(--f);color:var(--ink
 #touch{position:absolute;inset:0;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer;min-height:46px;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--cta);outline-offset:3px}
-.card{background:var(--card);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
+.card{transition:background .12s,color .12s;background:var(--card);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
 .cta{border:var(--bd);border-radius:var(--r);background:var(--cta);color:var(--ctaink);font-weight:800;font-size:23px;padding:10px 26px;width:100%;box-shadow:var(--sh)}
 .sub{background:none;border:0;font-size:16px;padding:8px 10px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 h1,h2,p,dl,dd{margin:0}
