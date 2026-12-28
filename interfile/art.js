@@ -43,6 +43,17 @@ const STYLES = [
     amb: ['#ffffff', '#e9cfae', 1.9], sun: ['#fff3d6', 2.1, [9, 15, 7]],
     cam: { h: 4.6, back: 8.4, look: 14, ly: .9, fov: 55 },
     toon: true, outline: ['#1c1a26', .0021], shadow: true, rain: ['#ffffff', .75, 46], clouds: true,
+    cyc: {
+      day: 1000, fall: 750, night: 1600, rise: 750,
+      sky: [
+        [[0, '#58b3c4'], [.2, '#93d3cf'], [.36, '#fbe9b0'], [1, '#fbe9b0']],
+        [[0, '#7a5a9e'], [.16, '#e0708a'], [.33, '#ffbe5c'], [1, '#ffbe5c']],
+        [[0, '#121a42'], [.2, '#22336f'], [.35, '#41599a'], [1, '#41599a']]],
+      fog: ['#f3e3b2', '#f5a767', '#2b3f7c'], near: [90, 80, 60], far: [330, 320, 300],
+      ambA: ['#ffffff', '#ffd9d2', '#8095e6'], ambB: ['#e9cfae', '#c98a8e', '#45549c'], amb: [1.9, 1.6, 1.25],
+      sun: ['#fff3d6', '#ff9a56', '#93a9ff'], sunI: [2.1, 1.9, .6], env: [1, 1, 1],
+      landmark: ['#c98f62', '#a2536a', '#ffd257'], skyline: ['#c3d9c0', '#c97a86', '#26356f'], cloud: ['#fffaf0', '#ffc9a8', '#4a5ea6'],
+    },
     c: {
       road: '#a9a3b4', line: '#fffdf2', wall: '#efe3c8', wall2: '#dcc7a2', ground: '#8fb86a', metal: '#5d6f86',
       paint: ['#e8452c', '#f4b92f', '#1f8f93', '#fffaf0', '#2c4a7c', '#f08a4b', '#7fb7d6'], glass: '#26364f', dark: '#2a2836',
@@ -170,13 +181,14 @@ class Art {
   constructor(renderer) {
     this.r = renderer;
     this.bend = { value: new T.Vector2() }; this.lit = { value: 0 }; this.wide = { value: [new T.Vector4(), new T.Vector4()] };
-    this.rad = this.radial();
+    this.rad = this.radial(); this.disc = this.radial(true);
     this.i = -1;
   }
 
-  radial() {
+  radial(flat) { // flat : halo dessiné en deux aplats, façon BD
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    if (flat) { x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.42)'; x.beginPath(); x.arc(32, 32, 16, 0, 7); x.fill(); return new T.CanvasTexture(c); }
     g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(.6, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     return new T.CanvasTexture(c);
@@ -211,9 +223,9 @@ class Art {
 
   solid(o, wide) {
     const S = this.S;
-    if (S.toon) return this.bent(new T.MeshToonMaterial({ gradientMap: this.ramp, ...o }), 0, 0, wide);
+    if (S.toon) return this.bent(new T.MeshToonMaterial({ gradientMap: this.ramp, ...o }), 0, !!(S.cyc && o.vertexColors), wide);
     if (S.toy) return this.bent(new T.MeshStandardMaterial({ roughness: .32, metalness: 0, envMapIntensity: .55, ...o }), 0, 0, wide);
-    if (S.cyc) { const m = this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, ...o }), 0, !!o.vertexColors, wide); m.kEnv = .7; m.envMapIntensity = .7 * (this.envK ?? 1); this.envM.push(m); return m; }
+    if (S.real) { const m = this.bent(new T.MeshStandardMaterial({ roughness: .5, metalness: .1, ...o }), 0, !!o.vertexColors, wide); m.kEnv = .7; m.envMapIntensity = .7 * (this.envK ?? 1); this.envM.push(m); return m; }
     return this.bent(new T.MeshLambertMaterial(o), 0, 0, wide);
   }
   paint(c) { return this.paints[c] ||= this.solid({ color: c }); }
@@ -230,11 +242,11 @@ class Art {
     this.vc = this.solid({ vertexColors: true, side: T.FrontSide });
     this.vcW = this.solid({ vertexColors: true }, 1); this.vcD = this.solid({ vertexColors: true }, 2); this.depthW = this.bent(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 0, 0, 1);
     this.flat = this.bent(new T.MeshBasicMaterial({ vertexColors: true }));
-    this.glow = this.bent(new T.MeshBasicMaterial({ vertexColors: true, map: this.rad, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }));
+    this.glow = this.bent(new T.MeshBasicMaterial({ vertexColors: true, map: S.toon ? this.disc : this.rad, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }));
     this.glowN = this.glow.clone(); this.bent(this.glowN); this.glowB = this.glow.clone(); this.bent(this.glowB); // N : seulement la nuit ; B : clignotants
     this.ink = S.outline && this.bent(new T.MeshBasicMaterial({ color: S.outline[0], side: T.BackSide }), S.outline[1]); this.inkW = S.outline && this.bent(new T.MeshBasicMaterial({ color: S.outline[0], side: T.BackSide }), S.outline[1], 0, 1);
 
-    const cv = this.skyC = document.createElement('canvas'); cv.width = 128; cv.height = 256; this.paintSky(S.sky, S.cyc ? 1 : 0);
+    const cv = this.skyC = document.createElement('canvas'); cv.width = 128; cv.height = 256; this.paintSky(S.sky, S.real ? 1 : 0);
     sc.background = new T.CanvasTexture(cv); sc.background.colorSpace = T.SRGBColorSpace;
     sc.fog = new T.Fog(S.fog[0], S.fog[1], S.fog[2]);
 
@@ -245,7 +257,7 @@ class Art {
       sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0025; sun.shadow.normalBias = .09; sun.shadow.radius = S.toy ? 5 : 1;
       Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 42, bottom: -30, near: 1, far: 130 });
     }
-    if (S.cyc) { const s = new T.SpotLight('#fff0d8', 0, 60, .42, .8, .3); s.position.set(0, 1.1, -.8); s.target.position.set(0, .7, -20); this.spot = s; sc.add(s, s.target); } else this.spot = null;
+    if (S.cyc) { const s = new T.SpotLight('#fff0d8', 0, 60, .42, S.toon ? .12 : .8, .3); s.position.set(0, 1.1, -.8); s.target.position.set(0, .7, -20); this.spot = s; sc.add(s, s.target); } else this.spot = null;
     if (S.env) sc.environment = this.studio();
 
     this.cam = S.ortho ? new T.OrthographicCamera(-1, 1, 1, -1, -200, 400) : new T.PerspectiveCamera(S.cam.fov, 1, .3, 700);
@@ -255,8 +267,9 @@ class Art {
     this.resize(this.w || 400, this.h || 800);
   }
 
-  paintSky(stops, clouds) {
+  paintSky(stops, clouds, stars) {
     const x = this.skyC.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 128, 256);
+    if (stars > 0) { const r = rng(40); x.fillStyle = '#fff6d0'; for (let i = 0; i < 44; i++) { x.globalAlpha = stars * (.5 + r() * .5); const w = r() < .25 ? 1.3 : .8; x.fillRect(r() * 128, r() * r() * 78, w, w * .95); } x.globalAlpha = 1; }
     if (clouds > .02) { const r = rng(8); x.globalAlpha = clouds; for (let i = 0; i < 46; i++) { const cx = r() * 128, cy = 4 + r() * r() * 75, w = 13 + r() * 25, q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, i % 3 ? 'rgba(255,240,220,.34)' : 'rgba(104,112,138,.28)'); q.addColorStop(1, 'rgba(255,240,220,0)'); x.save(); x.translate(cx, cy); x.scale(w, w * .3); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } x.globalAlpha = 1; }
   }
   // 0 = plein jour, 1 = pleine nuit, selon la distance parcourue.
@@ -267,14 +280,18 @@ class Art {
   setTime(k) {
     if (Math.abs(k - this.k) < .012 && !((k === 0 || k === 1) && this.k !== k)) return; this.k = k;
     const c = this.S.cyc, j = k < .5 ? 0 : 1, f = k * 2 - j, A = new T.Color(), B = new T.Color(), col = a => A.set(a[j]).lerp(B.set(a[j + 1]), f), num = a => a[j] + (a[j + 1] - a[j]) * f;
-    this.paintSky(c.sky[j].map(([o, h], i) => { const [o2, h2] = c.sky[j + 1][i]; return [o + (o2 - o) * f, A.set(h).lerp(B.set(h2), f).getStyle()]; }), 1 - k * .75); this.scene.background.needsUpdate = true;
+    this.paintSky(c.sky[j].map(([o, h], i) => { const [o2, h2] = c.sky[j + 1][i]; return [o + (o2 - o) * f, A.set(h).lerp(B.set(h2), f).getStyle()]; }), this.S.real ? 1 - k * .75 : 0, this.S.toon ? Math.max(0, k * 2.5 - 1.5) : 0); this.scene.background.needsUpdate = true;
     const F = this.scene.fog; F.color.copy(col(c.fog)); F.near = num(c.near); F.far = num(c.far);
     this.hemi.color.copy(col(c.ambA)); this.hemi.groundColor.copy(col(c.ambB)); this.ambI = num(c.amb); this.sun.color.copy(col(c.sun)); this.sun.intensity = num(c.sunI);
     this.envK = num(c.env); for (const m of this.envM) m.envMapIntensity = m.kEnv * this.envK;
     const on = Math.max(0, Math.min(1, (k - .35) / .4)); this.on = on; // les lumières s'allument au crépuscule
-    this.spot.intensity = 5 * on; this.glow.color.setScalar(.26 + .74 * on); this.glowN.color.setScalar(on); this.glowN.visible = on > 0;
+    this.spot.intensity = 5 * on; const day = this.S.real ? .26 : 0; this.glow.color.setScalar(day + (1 - day) * on); this.glow.visible = day + on > 0; this.glowN.color.setScalar(on); this.glowN.visible = on > 0;
     this.mLand.color.copy(col(c.landmark)); this.mSky.color.copy(col(c.skyline)); this.beam.material.opacity = .16 * on; this.beam.visible = on > 0;
-    this.rain.geometry.setDrawRange(0, Math.round(30 + 230 * Math.max(0, k * 2 - 1)) * 2);
+    if (c.cloud) this.mCloud.color.copy(col(c.cloud));
+    if (this.sunD) { // le soleil descend derrière les toits, puis la lune monte
+      this.sunD.position.y = 122 - 118 * Math.min(1, k * 1.7); this.sunD.visible = k < .62; this.moon.position.y = 10 + 98 * Math.max(0, k * 2 - 1); this.moon.visible = k > .55;
+    }
+    if (this.S.real) this.rain.geometry.setDrawRange(0, Math.round(30 + 230 * Math.max(0, k * 2 - 1)) * 2);
   }
 
   studio() {
@@ -291,7 +308,7 @@ class Art {
   }
 
   dispose() {
-    this.scene.traverse(o => { o.geometry?.dispose(); if (o.material) { if (o.material.map && o.material.map !== this.rad) o.material.map.dispose(); o.material.dispose(); } });
+    this.scene.traverse(o => { o.geometry?.dispose(); if (o.material) { if (o.material.map && o.material.map !== this.rad && o.material.map !== this.disc) o.material.map.dispose(); o.material.dispose(); } });
     for (const g of Object.values(this.geos)) for (const k in g) g[k]?.dispose?.();
     for (const m of Object.values(this.paints)) m.dispose();
     this.chunkGeos.forEach(c => { c.g.dispose(); c.ink?.dispose(); c.glow?.dispose(); });
@@ -325,7 +342,7 @@ class Art {
     const S = this.S, C = S.c, b = new Builder();
     b.quad(27.6, 340, -3.6, 0, -140, 0, C.road, -Math.PI / 2, 68);
     let rm = this.vc; this.puddles = null; this.asphalt = this.tarmac();
-    if (S.cyc) { // flaques : zones lisses qui défilent avec la route
+    if (S.real) { // flaques : zones lisses qui défilent avec la route
       const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), r = rng(21); x.fillStyle = 'rgb(0,132,0)'; x.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 20; i++) { const cx = r() * 256, cy = r() * 256, w = 8 + r() * 20, h = 10 + r() * 34; for (const o of [-256, 0, 256]) { x.save(); x.translate(cx, cy + o); x.scale(w, h); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(.3, 'rgba(0,38,0,.9)'); q.addColorStop(1, 'rgba(0,38,0,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } }
       const t = this.puddles = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 340 / 34); t.anisotropy = 8;
@@ -404,7 +421,7 @@ class Art {
         if (!S.ortho) for (const z of [-10, -30]) {
           b.cyl(.07, .12, 9, -5.9, 4.5, z, C.metal, 6); b.box(5.4, .12, .16, -5.9, 9, z, C.metal);
           for (const x of [-3.3, -8.5]) { b.outline = false; if (S.cyc) b.emit = '#ffd08a'; b.box(.9, .16, .35, x, 8.9, z, C.head); b.emit = null; b.outline = true;
-            if (S.cyc) { gl.quad(4.6, 4.6, x, 8.8, z + .2, 0, '#ff8a24'); gl.quad(12, 17, x, .03, z, 0, '#6b2c08', -Math.PI / 2); gl.quad(.9, 15, x, .035, z + 7, 0, '#c25a14', -Math.PI / 2); } }
+            if (S.cyc) { gl.quad(4.6, 4.6, x, 8.8, z + .2, 0, '#ff8a24'); gl.quad(12, 17, x, .03, z, 0, '#6b2c08', -Math.PI / 2); if (S.real) gl.quad(.9, 15, x, .035, z + 7, 0, '#c25a14', -Math.PI / 2); } }
         }
       }
       return { k, g: b.geo(), ink: S.outline && b.geo(true), glow: gl.p.length ? gl.geo() : null };
@@ -498,10 +515,16 @@ class Art {
     k.lineTo(420, -8);
     const sk = new T.Mesh(new T.ShapeGeometry(k), this.mSky); sk.position.z = -425; this.far.add(sk);
     if (S.outline) { const o = new T.Mesh(new T.ShapeGeometry(k), M(S.outline[0])); o.position.set(0, .9, -425.6); this.far.add(o); }
+    this.mCloud = M('#fffaf0'); this.sunD = null;
+    if (S.toon) {
+      const disc = (R, c, x) => { const g = new T.Group(); for (const [q, k, z] of [[R + 1.1, S.outline[0], -.6], [R, c, 0]]) { const m = new T.Mesh(new T.CircleGeometry(q, 40), M(k)); m.position.z = z; g.add(m); } g.position.set(x, 0, -450); this.far.add(g); return g; };
+      this.sunD = disc(17, '#ffe07a', 24); this.moon = disc(12, '#fff3c4', 26); this.moon.visible = false;
+      for (const [x, y, q] of [[-4, 3, 2.6], [4, -4, 3.4], [3, 6, 1.6]]) { const m = new T.Mesh(new T.CircleGeometry(q, 20), M('#e6d49a')); m.position.set(x, y, .3); this.moon.add(m); }
+    }
     if (S.clouds) for (const [cx, cy, q] of [[-75, 150, 1.1], [62, 190, 1.4], [30, 112, .7], [-150, 120, 1], [170, 140, 1.2]]) {
-      for (const [col, g, z] of [[S.outline[0], 1.1, -441], ['#fffaf0', 0, -440]]) {
-        const p = []; for (const [a, b2, c2] of [[-19, 0, 9], [-6, 6, 13], [9, 3, 11], [21, -1, 7.5]]) { const m = new T.Mesh(new T.CircleGeometry(c2 * q + g, 28), M(col)); m.position.set(cx + a * q, cy + b2 * q, z); p.push(m); }
-        const m = new T.Mesh(new T.PlaneGeometry(42 * q + g * 2, 10 * q + g * 2), M(col)); m.position.set(cx, cy - 4 * q, z); p.push(m); this.far.add(...p);
+      for (const [col, g, z] of [[S.outline[0], 1.1, -441], [null, 0, -440]]) {
+        const p = []; for (const [a, b2, c2] of [[-19, 0, 9], [-6, 6, 13], [9, 3, 11], [21, -1, 7.5]]) { const m = new T.Mesh(new T.CircleGeometry(c2 * q + g, 28), col ? M(col) : this.mCloud); m.position.set(cx + a * q, cy + b2 * q, z); p.push(m); }
+        const m = new T.Mesh(new T.PlaneGeometry(42 * q + g * 2, 10 * q + g * 2), col ? M(col) : this.mCloud); m.position.set(cx, cy - 4 * q, z); p.push(m); this.far.add(...p);
       }
     }
   }
@@ -523,8 +546,8 @@ class Art {
     const p = this.panel(t, 1.9, 1.9); p.position.set(5, 4.3, .2); if (S.ortho) p.rotation.x = -.7; this.radar.add(p);
     this.scene.add(this.gantry, this.radar);
     this.neon = ['ORBIA', 'Velours', 'KORDA', 'Zénitel'].map((n, i) => {
-      const t = this.canvasTex(512, 128), x = t.x, c = S.cyc ? ['#ff5a3c', '#ffe0a8', '#ffb43c', '#ff8f70'][i] : ['#e8452c', '#2c4a7c', '#1f8f93', '#d8121b'][i];
-      x.font = `${i % 2 ? 'italic ' : ''}900 104px "Overpass",Arial`; x.textAlign = 'center'; x.fillStyle = c; if (S.cyc) { x.shadowColor = c; x.shadowBlur = 16; } x.fillText(n, 256, 102, 490);
+      const t = this.canvasTex(512, 128), x = t.x, c = S.real ? ['#ff5a3c', '#ffe0a8', '#ffb43c', '#ff8f70'][i] : ['#e8452c', '#2c4a7c', '#1f8f93', '#d8121b'][i];
+      x.font = `${i % 2 ? 'italic ' : ''}900 104px "Overpass",Arial`; x.textAlign = 'center'; x.fillStyle = c; if (S.real) { x.shadowColor = c; x.shadowBlur = 16; } x.fillText(n, 256, 102, 490);
       const p = this.panel(t, 11, 2.8); p.material.fog = !S.cyc; p.visible = false; this.scene.add(p); return p;
     });
   }
@@ -562,8 +585,8 @@ class Art {
     const lum = ['#ff2a12', '#b01806', '#ffe2b0', '#8a6a3c'];
     const tails = (y, w, hh, off = .1) => [-1, 1].forEach(e => {
       const x = e * (W / 2 - w / 2 - off); d.outline = false; d.emit = '#ff2414'; d.box(w, hh, .08, x, y, z + .02, C.tail); d.emit = null; d.outline = true;
-      g.quad(1.7, 1.3, x, y, z + .15, 0, lum[0]); g.quad(.8, 7.5, x, .05, z + 3.2, 0, lum[1], -Math.PI / 2);
-      h.quad(2.3, 1.9, x, y - .1, -z - .15, 0, lum[2]); h.quad(1.1, 9, x, .05, -z - 4, 0, lum[3], -Math.PI / 2);
+      g.quad(S.toon ? .95 : 1.7, S.toon ? .8 : 1.3, x, y, z + .15, 0, lum[0]); if (S.real) g.quad(.8, 7.5, x, .05, z + 3.2, 0, lum[1], -Math.PI / 2);
+      h.quad(S.toon ? 1.3 : 2.3, S.toon ? 1.1 : 1.9, x, y - .1, -z - .15, 0, lum[2]); if (S.real) h.quad(1.1, 9, x, .05, -z - 4, 0, lum[3], -Math.PI / 2);
     });
     const plate = y => { d.outline = false; d.box(.56, .15, .04, 0, y, z + .05, C.plate); d.box(.06, .15, .045, -.27, y, z + .052, '#1a49b8'); d.outline = true; };
     if (s.belt) {
@@ -614,7 +637,7 @@ class Art {
         });
         if (!front) { // feux stop
           const b = new Builder(), h = new Builder(), y = t === 'truck' ? .62 : t === 'van' ? 1.05 : s.belt - .16, c = S.ortho ? '#ff2a1a' : '#ff4a2c'; o.stop = new T.Group();
-          for (const e of [-1, 1]) { const x = e * (s.W / 2 - (t === 'van' ? .14 : .34)); b.box(t === 'van' ? .2 : .46, t === 'van' ? .6 : .3, .1, x, y, s.L / 2 + .06, c); h.quad(2.1, 1.6, x, y, s.L / 2 + .2, 0, '#ff2a12'); }
+          for (const e of [-1, 1]) { const x = e * (s.W / 2 - (t === 'van' ? .14 : .34)); b.box(t === 'van' ? .2 : .46, t === 'van' ? .6 : .3, .1, x, y, s.L / 2 + .06, c); h.quad(S.toon ? 1.15 : 2.1, S.toon ? .95 : 1.6, x, y, s.L / 2 + .2, 0, '#ff2a12'); }
           if (s.belt) b.box(.5, .07, .06, 0, s.belt + .06, Math.min(s.tail, s.L / 2 - .06) + .1, c);
           o.stop.add(this.mesh(b.geo(), this.flat, false)); if (!S.ortho) { const m = this.mesh(h.geo(), this.glowB, false); m.renderOrder = 5; o.stop.add(m); } o.add(o.stop);
         }
@@ -651,12 +674,12 @@ class Art {
     if (courier) { b.box(.52, .5, .42, 0, 1.42, .5, C.bag); b.outline = false; b.box(.36, .1, .02, 0, 1.46, .72, C.plate); b.outline = true; }
     const o = new T.Group(), inner = this.inked(b); o.add(inner); o.inner = inner; o.scale.setScalar(S.ortho ? 1.25 : 1.12);
     if (S.cyc) {
-      const g = new Builder(); g.quad(1.3, .9, 0, .9, 1, 0, '#ff2a12'); g.quad(.6, 4, 0, .05, 2.4, 0, '#8a1405', -Math.PI / 2);
-      if (!courier) { g.quad(5, 20, 0, .045, -12, 0, '#8a7458', -Math.PI / 2); g.quad(2.2, 7, 0, .046, -5, 0, '#6a583e', -Math.PI / 2); }
+      const g = new Builder(); g.quad(S.toon ? .8 : 1.3, S.toon ? .55 : .9, 0, .9, 1, 0, '#ff2a12'); if (S.real) g.quad(.6, 4, 0, .05, 2.4, 0, '#8a1405', -Math.PI / 2);
+      if (!courier) { g.quad(5, 20, 0, .045, -12, 0, '#8a7458', -Math.PI / 2); if (S.real) g.quad(2.2, 7, 0, .046, -5, 0, '#6a583e', -Math.PI / 2); }
       const m = this.mesh(g.geo(), this.glowN, false); m.renderOrder = 4; o.add(m);
     }
     const br = new Builder(); br.box(.36, .11, .07, 0, .9, .94, S.ortho ? '#ffffff' : '#ff5a3c'); 
-    o.brake = new T.Group(); o.brake.add(this.mesh(br.geo(), this.flat, false)); const bg = new Builder(); bg.quad(2.4, 1.6, 0, .9, 1.02, 0, S.ortho ? '#000000' : '#ff2a12'); o.brake.add(this.mesh(bg.geo(), this.glowB, false)); o.brake.visible = false; inner.add(o.brake);
+    o.brake = new T.Group(); o.brake.add(this.mesh(br.geo(), this.flat, false)); const bg = new Builder(); bg.quad(S.toon ? 1.2 : 2.4, S.toon ? .85 : 1.6, 0, .9, 1.02, 0, S.ortho ? '#000000' : '#ff2a12'); o.brake.add(this.mesh(bg.geo(), this.glowB, false)); o.brake.visible = false; inner.add(o.brake);
     return o;
   }
 
@@ -722,7 +745,7 @@ class Art {
     this.far.position.z = 0;
     // pluie ou traits de vitesse
     if (this.rainN) {
-      const A = this.rain.geometry.attributes.position, a = A.array, rn = S.cyc && this.k > .55, fall = rn ? 13 : 0, len = rn ? .018 : .05, roof = this.dim > .5; this.rain.visible = !roof && (rn || st.v > 18);
+      const A = this.rain.geometry.attributes.position, a = A.array, rn = S.real && this.k > .55, fall = rn ? 13 : 0, len = rn ? .018 : .05, roof = this.dim > .5; this.rain.visible = !roof && (rn || st.v > 18);
       this.rainP.forEach((p, i) => { p[2] += st.v * dt; p[1] -= fall * dt; if (p[2] > 7 || p[1] < 0) { p[0] = st.x + Math.random() * 18 - 9; if (!rn && Math.abs(p[0] - st.x) < 2.6) p[0] += 5 * Math.sign(p[0] - st.x || 1); p[1] = Math.random() * 9 + (rn ? 1 : .3); p[2] = -Math.random() * 55; } const j = i * 6; a[j] = a[j + 3] = p[0]; a[j + 1] = p[1]; a[j + 2] = p[2]; a[j + 4] = p[1] + fall * len; a[j + 5] = p[2] - Math.max(3, st.v) * len; }); A.needsUpdate = true;
     }
     const P = this.sparks.geometry.attributes.position; this.sp.forEach((s, i) => { if (s.t > 0) { s.t -= dt; s.v[1] -= 14 * dt; for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt; } P.setXYZ(i, s.p[0], s.t > 0 ? Math.max(.05, s.p[1]) : -50, s.p[2]); }); P.needsUpdate = true;
