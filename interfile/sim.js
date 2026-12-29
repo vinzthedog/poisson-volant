@@ -106,7 +106,7 @@ class Sim {
   step(dt) {
     if (this.dead) return; this.t += dt; const { d } = this;
     // --- moto ---
-    if (this.brake) { this.v = Math.max(5, this.v - 15 * dt); this.pitch += (.07 - this.pitch) * Math.min(1, dt * 9); }
+    if (this.brake) { this.v = Math.max(5, this.v - 16 * this.brake * dt); this.pitch += (.085 * this.brake - this.pitch) * Math.min(1, dt * 9); }
     else { this.v += Math.max(0, (this.vmax - this.v)) * (this.v < 20 ? .62 : .4) * dt; this.pitch += (-.025 * (1 - this.v / this.vmax) - this.pitch) * Math.min(1, dt * 6); }
     this.top = Math.max(this.top, this.v);
     const [lo, hi] = this.bounds(this.d); this.tx = Math.max(lo, Math.min(hi, this.tx)); this.x = Math.max(lo - .25, Math.min(hi + .25, this.x));

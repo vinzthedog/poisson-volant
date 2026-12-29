@@ -45,8 +45,10 @@ h1,h2,p,dl,dd{margin:0}
 #toast{position:absolute;top:max(21%,calc(var(--t) + 146px));left:50%;max-width:88%;width:max-content;transform:translate(-50%,8px);padding:9px 18px 7px;font-size:23px;line-height:1.15;font-weight:800;text-align:center;background:var(--card);border:var(--bd);border-radius:var(--r);opacity:0}
 #toast.go{opacity:1;transform:translate(-50%,0);transition:.14s}#toast.bad{background:#d8121b;color:#fff}#toast.sos{background:#1b4fc4;color:#fff;border:3px solid #fff}#toast.work{background:#ffcc00;color:#1a1a1a;border:3px solid #1a1a1a}#toast.porte{background:#0f47b8;color:#fff;border:3px solid #fff}
 #radar{position:absolute;top:calc(var(--t) + 74px);right:14px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;font-weight:800;font-size:19px}#radar b{width:44px;height:44px;border-radius:50%;border:6px solid #d8121b;background:#fff;color:#111;display:grid;place-items:center;font:900 18px/1 "Overpass",Arial;padding-top:3px}#radar.hot{background:#d8121b;color:#fff}
-#pbrake{position:absolute;left:18px;bottom:calc(var(--b) + 10px);width:122px;height:122px;border-radius:50%;border:4px solid #fff;background:#d8121b;color:#fff;display:grid;place-items:center;font-size:27px;font-weight:800;letter-spacing:.5px;pointer-events:none;box-shadow:0 8px 0 #7d0a10,0 8px 0 4px #1c1a26}
-.lefty #pbrake{left:auto;right:18px}
+#pbrake{position:absolute;left:24px;bottom:calc(var(--b) + 16px);width:122px;height:122px;border-radius:50%;border:4px solid #fff;background:#d8121b;color:#fff;display:grid;place-items:center;align-content:center;gap:5px;font-size:27px;line-height:1;font-weight:800;letter-spacing:.5px;pointer-events:none;box-shadow:0 8px 0 #7d0a10,0 8px 0 4px #1c1a26}
+.lefty #pbrake{left:auto;right:24px}
+#pbrake svg{width:30px;height:20px;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#pbrake::before{content:"";position:absolute;inset:-19px;border-radius:50%;opacity:0;background:conic-gradient(from 180deg,#ffcc00 calc(var(--f,0)*360deg),#0007 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 13px),#000 calc(100% - 12px));mask:radial-gradient(closest-side,#0000 calc(100% - 13px),#000 calc(100% - 12px))}#pbrake.on::before{opacity:1}
 #pbrake.on{transform:translateY(7px);background:#a80d14;box-shadow:0 1px 0 #7d0a10,0 1px 0 4px #1c1a26}
 #tip{position:absolute;left:50%;top:max(21%,calc(var(--t) + 146px));transform:translateX(-50%);width:min(88%,330px);padding:10px 16px 8px;text-align:center;font-size:17px;pointer-events:none}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .5s}@keyframes fl{0%{opacity:.95}30%{opacity:.3}45%{opacity:.75}100%{opacity:0}}
@@ -71,14 +73,14 @@ dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0 4px;bor
     <div id="tip" class="card" hidden>Passe entre les files. Attention, certains déboîtent sans clignotant.</div>
   </div>
   <div id="pads" hidden>
-    <div id="pbrake">FREIN</div>
+    <div id="pbrake">FREIN<svg viewBox="0 0 30 20"><path d="M4 3l11 6 11-6M4 11l11 6 11-6"/></svg></div>
   </div>
   <button id="bpause" class="card" aria-label="Pause" hidden><svg viewBox="0 0 20 20"><path d="M3 2h5v16H3zM12 2h5v16h-5z"/></svg></button>
   <div id="flash"></div>
   <section id="menu">
     <h1 class="card">Interfile</h1>
     <div id="pick" class="card">
-      <ul><li><b id="hbrake"></b> : freiner</li><li><b id="hsteer"></b> : glisser la moto</li><li>L’accélération est automatique</li></ul>
+      <ul><li><b id="hbrake"></b> : freiner, et glisser vers le bas pour freiner plus fort</li><li><b id="hsteer"></b> : glisser la moto</li><li>L’accélération est automatique</li></ul>
       <p id="mbest"></p>
       <button id="play" class="cta">Jouer</button>
       <div class="row"><button class="sub ohand"></button><button class="sub osound"></button></div>

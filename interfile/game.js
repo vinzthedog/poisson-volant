@@ -42,7 +42,7 @@ const snd = {
   engine(v, brake, live) {
     if (!this.ac) return; const t = this.ac.currentTime, k = v * 3.6, G = [0, 38, 66, 96, 128, 230]; let g = 0; while (k > G[g + 1] && g < 4) g++;
     const r = (k - G[g] * .55) / (G[g + 1] - G[g] * .55), f = 52 + 92 * Math.min(1, Math.max(0, r)); this.osc.forEach(o => o.frequency.setTargetAtTime(f * o.m, t, .05));
-    this.eg.gain.setTargetAtTime(live ? (brake ? .06 : .15) : 0, t, .08); this.lp.frequency.setTargetAtTime((brake ? 380 : 500 + r * 1100) * (phone ? 2.2 : 1), t, .08); this.wg.gain.setTargetAtTime(live ? Math.min(.2, v * v * .0001) : 0, t, .1); this.bp.frequency.setTargetAtTime(300 + v * 22, t, .1);
+    this.eg.gain.setTargetAtTime(live ? (brake ? .15 - .1 * brake : .15) : 0, t, .08); this.lp.frequency.setTargetAtTime((brake ? 380 : 500 + r * 1100) * (phone ? 2.2 : 1), t, .08); this.wg.gain.setTargetAtTime(live ? Math.min(.2, v * v * .0001) : 0, t, .1); this.bp.frequency.setTargetAtTime(300 + v * 22, t, .1);
   },
   siren(t, g, dx) { // deux-tons français
     if (!this.ac) return; const a = this.ac, n = a.currentTime;
@@ -102,13 +102,17 @@ const fmt = n => Math.floor(n).toLocaleString('fr-FR');
 
 // --- Commandes : un pouce freine, l'autre déplace la moto ---
 const held = new Map(), stage = $('stage'), keys = {};
-function pads() { let b = false, s = null; for (const h of held.values()) if (h.k === 'brake') b = true; else s = h; b ||= !!keys.b; if (mode === 'play' && sim) sim.brake = b; $('pbrake').classList.toggle('on', b); }
+// Frein dosable : 40 % dès que le pouce se pose, jusqu'à 100 % en le glissant vers le bas
+const SOFT = .4;
+function pads() { let b = keys.b ? 1 : 0; for (const h of held.values()) if (h.k === 'brake') b = Math.max(b, h.f); if (mode === 'play' && sim) sim.brake = b; const p = $('pbrake'); p.classList.toggle('on', b > 0); p.style.setProperty('--f', b); }
 $('touch').addEventListener('pointerdown', e => {
   if (mode !== 'play') return; e.preventDefault(); snd.on(); const r = stage.getBoundingClientRect(), left = (e.clientX - r.left) / r.width < .45; try { $('touch').setPointerCapture(e.pointerId); } catch {}
-  held.set(e.pointerId, { k: left !== lefty ? 'brake' : 'steer', x: e.clientX }); pads();
+  held.set(e.pointerId, { k: left !== lefty ? 'brake' : 'steer', x: e.clientX, y: e.clientY, f: SOFT }); pads();
 });
 $('touch').addEventListener('pointermove', e => {
-  const h = held.get(e.pointerId); if (!h || h.k !== 'steer' || mode !== 'play') return; const w = stage.clientWidth; { const [lo, hi] = sim.bounds(sim.d); sim.tx = Math.max(lo, Math.min(hi, sim.tx + (e.clientX - h.x) / Math.min(w, 460) * 13)); } h.x = e.clientX;
+  const h = held.get(e.pointerId); if (!h || mode !== 'play') return;
+  if (h.k === 'brake') { h.y = Math.min(h.y, e.clientY); const room = stage.getBoundingClientRect().bottom - h.y - 18; h.f = SOFT + (1 - SOFT) * Math.min(1, (e.clientY - h.y) / Math.max(24, Math.min(60, room))); pads(); return; }
+  const w = stage.clientWidth; { const [lo, hi] = sim.bounds(sim.d); sim.tx = Math.max(lo, Math.min(hi, sim.tx + (e.clientX - h.x) / Math.min(w, 460) * 13)); } h.x = e.clientX;
 });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('touch').addEventListener(t, e => { if (held.delete(e.pointerId)) pads(); });
 for (const t of ['touchstart', 'touchmove', 'contextmenu']) $('touch').addEventListener(t, e => e.preventDefault(), { passive: false });
