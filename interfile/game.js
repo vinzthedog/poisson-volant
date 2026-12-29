@@ -125,15 +125,6 @@ const menu = () => { show('menu'); newSim(); }; $('quit').onclick = menu; $('ome
 function opts() { document.querySelectorAll('.osound').forEach(b => { b.textContent = sound ? 'Son activé' : 'Son coupé'; b.setAttribute('aria-pressed', sound); }); document.querySelectorAll('.ohand').forEach(b => { b.textContent = lefty ? 'Frein à droite' : 'Frein à gauche'; }); stage.classList.toggle('lefty', lefty); $('hbrake').textContent = lefty ? 'Pouce droit' : 'Pouce gauche'; $('hsteer').textContent = lefty ? 'Pouce gauche' : 'Pouce droit'; }
 document.querySelectorAll('.osound').forEach(b => b.onclick = () => { sound = !sound; store.set('sound', sound); snd.on(); try { if (navigator.audioSession) navigator.audioSession.type = sound ? 'playback' : 'ambient'; } catch {} if (snd.out) snd.out.gain.value = sound ? .7 : 0; if (sound) snd.tone([660, 880], .18, .12, 0, 'triangle'); opts(); });
 for (const t of ['pointerup', 'touchend', 'click']) window.addEventListener(t, () => { if (!document.hidden) snd.on(); }, true);
-// Test du son : joue trois notes et dit ce qui bloque
-document.querySelectorAll('.otest').forEach(b => b.onclick = async () => {
-  const say = t => document.querySelectorAll('.otell').forEach(p => { p.hidden = false; p.textContent = t; });
-  if (!sound) { say('Le son est coupé dans le jeu : touche « Son coupé » pour le remettre.'); return; }
-  snd.on(); const a = snd.ac; if (!a) { say('Ce navigateur ne permet pas le son.'); return; }
-  const t0 = a.currentTime; await new Promise(r => setTimeout(r, 250)); [660, 880, 1100].forEach((f, i) => setTimeout(() => snd.tone([f, f * 2], .22, .3, 0, 'triangle'), i * 240)); await new Promise(r => setTimeout(r, 900));
-  const ok = a.state === 'running' && a.currentTime > t0 + .3, code = (ok ? 'A' : 'B') + (snd.mute && !snd.mute.paused ? '1' : '0') + (navigator.audioSession ? '1' : '0');
-  say(ok ? `Trois notes viennent d’être jouées. Rien entendu ? Monte le volume du téléphone. (code ${code})` : `Le son est bloqué ici. Ouvre le jeu dans Safari ou Chrome. (code ${code})`);
-});
 document.querySelectorAll('.ohand').forEach(b => b.onclick = () => { lefty = !lefty; store.set('lefty', lefty); opts(); }); opts();
 
 // --- Boucle ---
